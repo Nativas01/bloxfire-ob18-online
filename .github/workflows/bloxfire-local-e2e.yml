@@ -95,7 +95,8 @@ jobs:
           s=re.sub(r"window\.__BLOXFIRE_LOCAL_ANON_KEY\s*=\s*[^;]+;", "window.__BLOXFIRE_LOCAL_ANON_KEY = "+json.dumps(os.environ['BLOXFIRE_LOCAL_PUBLIC_KEY'])+";", s)
           if 'LOCAL_ANON_KEY_NOT_CONFIGURED' in s or not os.environ['BLOXFIRE_LOCAL_PUBLIC_KEY'] in s:
               raise SystemExit('O candidato original não recebeu a chave publicável local')
-          if '.supabase.co' in s or 'service_role' in s:
+          active_config="\n".join(line for line in s.splitlines() if not line.lstrip().startswith(("/*", "*", "//", "*/")))
+          if ".supabase.co" in active_config or "service_role" in active_config.lower():
               raise SystemExit('Configuração hospedada/privilegiada proibida no candidato local')
           p.write_text(s)
           PY
