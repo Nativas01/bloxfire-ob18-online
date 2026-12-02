@@ -6,7 +6,7 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="20"/>
+<meta name="mf-version" content="21"/>
 <meta content="BLOXFIRE OB18 · Open Beta · bandeirão fincado reto com pano animado; tag ajustada; clones dos bots sem pose/peças do emote." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_inv','[]');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
@@ -2593,9 +2593,10 @@ const srList=()=>{const L=srBase(),m=bnMult();if(window.__BLOX_SUPABASE__&&!wind
  const sb=bs.reduce((a,o)=>a+o.p,0),nb=Math.min(sb*m,90),k=nb/sb,f=(100-nb)/(100-sb);
  return L.map(o=>Object.assign({},o,{p0:o.p,bx:o.r===4,p:o.r===4?o.p*k:o.p*f}))};
 const srDays=()=>Math.max(0,Math.ceil((SR_END-Date.now())/864e5)),srTabTxt=d=>d>1?'TERMINA EM '+d+' DIAS':d===1?'ÚLTIMO DIA':'ENCERRADO';
-const srSt=()=>{try{return JSON.parse(localStorage.getItem('mc_sr')||'{}')||{}}catch(e){return{}}};
-const srFree=(T,st)=>T==='d'?!st.fd:T==='s'?!st.f2:false;   /* Sorte Royale: giro grátis único por conta (f2 = espelho local de social/sorte/<id>/f) */
-function srSync(){try{if(window.__ALPEX_OFFLINE)return;if(!window.MPF||!MPF.sorteChk)return;['s','d'].forEach(function(T){MPF.sorteChk(function(used){if(!used)return;const st=srSt(),k=T==='d'?'fd':'f2';if(st[k])return;st[k]=1;try{localStorage.setItem('mc_sr',JSON.stringify(st))}catch(e){}try{srPaint()}catch(e){}},T)})}catch(e){}}
+const SR_SERVER_FREE={s:null,d:null};
+const srFree=T=>T==='s'||T==='d'?SR_SERVER_FREE[T]:false;
+async function srSync(){const c=window.__BLOX_SUPABASE__;if(!window.__BLOX_ACCOUNT_READY||!c||!c.rpc)return;try{const r=await c.rpc('blox_my_roulette_state_v1');if(r&&r.error)throw r.error;const d=r&&r.data;if(!d||typeof d.s!=='boolean'||typeof d.d!=='boolean')throw Error('invalid_roulette_state');SR_SERVER_FREE.s=d.s;SR_SERVER_FREE.d=d.d;try{if(typeof srPaint==='function'&&!SRB)srPaint()}catch(e){}}catch(e){console.warn('Royale: estado de giros indisponível no servidor',e)}}
+window.addEventListener('blox-auth-ready',function(){srSync()});if(window.__BLOX_ACCOUNT_READY)srSync();
 function srRand100(){const u=new Uint32Array(1);do{crypto.getRandomValues(u)}while(u[0]>=4294967200);return u[0]%100}
 function srRoll(L){let v;if(L.some(o=>o.bx!==undefined)){const u=new Uint32Array(1);crypto.getRandomValues(u);v=u[0]/4294967296*100}else v=srRand100();let c=0;for(const o of L){c+=o.p;if(v<c)return o}return L[L.length-1]}
 const BN={cfg:null,claim:0,m:false,busy:false,was:false};
@@ -2658,23 +2659,24 @@ function srPaint(){const g=$('srGr');if(!g)return;const T=SR_TAB,L=srList(),days
  if(T==='o')h=`<div class="a tx" style="left:0;width:1190px;top:290px;text-align:center;font-size:84px;color:#ffc107">EM BREVE</div><div class="a tx" style="left:0;width:1190px;top:410px;text-align:center;font-size:28px;color:#b0aebb">O OURO ROYALE CHEGA NAS PRÓXIMAS ATUALIZAÇÕES</div>`;
  else L.forEach((o,k)=>{const x=24+(k%4)*216,y=90+Math.floor(k/4)*230,c=srCard(o),col=RC[o.r];
   h+=`<button class="src${SR_SEL===o.k?' on':''}" data-a="sri:${o.k}" style="left:${x}px;top:${y}px;background:linear-gradient(160deg,#1b1326,${shade(col,-.62)})"><span>${o.n}</span><span class="ic">${c.ic}</span><b${o.bx?' style="color:#7dff9a"':''}>${srFmt(o.p)}%</b><i class="a" style="left:0;right:0;bottom:0;height:8px;background:${col}"></i></button>`});
- g.innerHTML=h;const st=srSt(),free=srFree(T,st),cost=T==='d'?SR_COSTD:SR_COST,D=+HUD.BLOXDIMA||0,b=$('srGo');
+ g.innerHTML=h;const free=srFree(T),cost=T==='d'?SR_COSTD:SR_COST,D=+HUD.BLOXDIMA||0,b=$('srGo');
  if(T==='o'){b.innerHTML='EM BREVE';b.classList.remove('ok')}
  else if(!open){b.innerHTML='ENCERRADO';b.classList.remove('ok')}
- else{b.innerHTML=free?'GIRAR · GRÁTIS':`<span style="display:flex;align-items:center;gap:10px">GIRAR · ${I.dia}${cost}</span>`;b.classList.toggle('ok',free||D>=cost)}
+ else if((T==='s'||T==='d')&&free===null){b.innerHTML='VERIFICANDO NO SERVIDOR...';b.classList.remove('ok');b.disabled=true}
+ else{b.disabled=false;b.innerHTML=free===true?'GIRAR · GRÁTIS':`<span style="display:flex;align-items:center;gap:10px">GIRAR · ${I.dia}${cost}</span>`;b.classList.toggle('ok',free===true||D>=cost)}
  $('srBal').innerHTML=`<span style="display:flex;align-items:center;gap:8px">${I.dia}${D}</span>`;
  const o=L.find(x=>x.k===SR_SEL),tip='<br><span style="font-size:22px;color:#b0aebb">TOQUE EM UM PRÊMIO PARA VER A CHANCE · TOTAL 100%</span>';
  $('srDt').innerHTML=o?`<span style="color:${RC[o.r]}">${o.id===99?'PADRÃO':rarityName(o.r)}</span><br>${o.n}<br>CHANCE: <span style="color:${o.bx?'#7dff9a':'#ffc107'}">${srFmt(o.p)}%</span>${o.bx?` <span style="font-size:22px;color:#b0aebb">(NORMAL ${o.p0}% · 🎁 ${bnMult()}x)</span>`:''}${(o.t==='s'&&OWN.includes(o.id))||(o.t==='e'&&EOWN(o.id))?'<br><span style="font-size:22px;color:#7dff9a">VOCÊ JÁ TEM (VIRA +'+SR_DUP+' DIAMANTES)</span>':''}`:'';
  try{bnPaint()}catch(e){}
  {const big=$('srBig'),gd=!!o&&(o.t==='g'||o.t==='d'||o.t==='f')&&T!=='o';window.NLHIDEME=gd&&$('nlSr').style.display==='block';
   big.style.display=gd?'flex':'none';big.innerHTML=gd?`<div style="transform:scale(${o.t==='g'?13:11});display:flex">${o.t==='g'?I.gold:o.t==='f'?I.fic:I.dia}</div>`:''}
- $('srTp').innerHTML=(T==='o'?'':T==='d'?(open?(free?'SEU PRIMEIRO GIRO É GRÁTIS! · ':'CADA GIRO CUSTA '+cost+' DIAMANTES · ')+srTabTxt(days)+tip:'ESTE EVENTO JÁ ACABOU'):(free?'SEU PRIMEIRO GIRO É GRÁTIS! · DEPOIS '+cost+' DIAMANTES':'CADA GIRO CUSTA '+cost+' DIAMANTES')+tip)}
+ $('srTp').innerHTML=(T==='o'?'':(T==='s'||T==='d')&&free===null?'CONSULTANDO GIROS DA CONTA NO SERVIDOR...'+tip:T==='d'?(open?(free===true?'SEU PRIMEIRO GIRO É GRÁTIS! · ':'CADA GIRO CUSTA '+cost+' DIAMANTES · ')+srTabTxt(days)+tip:'ESTE EVENTO JÁ ACABOU'):(free===true?'SEU PRIMEIRO GIRO É GRÁTIS! · DEPOIS '+cost+' DIAMANTES':'CADA GIRO CUSTA '+cost+' DIAMANTES')+tip)}
 function srPrev(id){const it=ITEM(id);if(!it)return;if(it.k){const p=Object.assign({},partsOf());p[it.k]=it.ps;showCode(skinCode(EQ[0],p))}else showCode(skinCode(id,{}))}
 function srSel(k){SR_SEL=k;const o=srList().find(x=>x.k===k);srPaint();if(o&&o.t==='b')bfxPreviewRewardGroup(o.ids);else if(o&&o.t==='s')srPrev(o.id);else{applyEq();try{if(window.EMO){EMO.stop();if(o&&o.t==='e')EMO.play(o.id)}}catch(e){}}}
 function srTab(t){if(SRB)return;SR_TAB=t;SR_SEL='';srPaint();applyEq()}
 function srPaintBal(){const b=$('srBal');if(b)b.innerHTML=`<span style="display:flex;align-items:center;gap:8px">${I.dia}${+HUD.BLOXDIMA||0}</span>`}
 function srSave(){try{localStorage.setItem('mc_hud',JSON.stringify(HUD));localStorage.setItem('mc_inv',JSON.stringify(OWN))}catch(e){}try{paintHud()}catch(e){}try{accUp()}catch(e){}}
-async function srSpin(){if(SRB)return;const T=SR_TAB;if(T==='o'){say('EM BREVE');return}if(T==='d'&&Date.now()>=SR_END){say('DIAMANTES ROYALE ENCERRADO');return}const L=srList();SRB=true;say('CONFIRMANDO GIRO NO SERVIDOR...');try{const result=await window.__bloxPersistenceV2.call('blox_spin_roulette_v2',{p_roulette_key:T},'roulette:'+T);if(!result||result.ok!==true)throw Error(result&&result.reason||'GIRO NÃO CONFIRMADO');srRun(T,srSt(),L,result);if(window.__bloxSyncGameState)window.__bloxSyncGameState().then(function(sync){if(sync&&sync.ok){srPaint();try{vPaint('cf');vPaint('lj')}catch(e){}}else console.warn('Royale: giro confirmado; atualização de tela aguarda sincronização',sync)}).catch(function(syncErr){console.warn('Royale: giro confirmado; sincronização visual pendente',syncErr)})}catch(e){SRB=false;say(String(e&&e.message||'FALHA NO GIRO'));if(window.__bloxSyncGameState)window.__bloxSyncGameState().then(function(){srPaint()}).catch(function(syncErr){console.warn('Royale: falha ao atualizar a tela após erro',syncErr)});else srPaint()}}
+async function srSpin(){if(SRB)return;const T=SR_TAB;if(T==='o'){say('EM BREVE');return}if(T==='d'&&Date.now()>=SR_END){say('DIAMANTES ROYALE ENCERRADO');return}const L=srList();SRB=true;say('CONFIRMANDO GIRO NO SERVIDOR...');try{const result=await window.__bloxPersistenceV2.call('blox_spin_roulette_v2',{p_roulette_key:T},'roulette:'+T);if(!result||result.ok!==true)throw Error(result&&result.reason||'GIRO NÃO CONFIRMADO');if((T==='s'||T==='d')&&result.free===true)SR_SERVER_FREE[T]=false;srRun(T,null,L,result);if(window.__bloxSyncGameState)window.__bloxSyncGameState().then(function(sync){if(sync&&sync.ok){try{vPaint('cf');vPaint('lj')}catch(e){}}else console.warn('Royale: giro confirmado; atualização do estado de conta aguarda nova leitura',sync)}).catch(function(syncErr){console.warn('Royale: giro confirmado; sincronização de conta pendente',syncErr)});srSync()}catch(e){SRB=false;say(String(e&&e.message||'FALHA NO GIRO'));if(window.__bloxSyncGameState)window.__bloxSyncGameState().then(function(){srPaint()}).catch(function(syncErr){console.warn('Royale: falha ao atualizar a tela após erro',syncErr)});else srPaint()}}
 function srRun(T,st,L,serverResult){if(!serverResult||typeof serverResult.reward_key!=='string'){SRB=false;say('RESPOSTA INVÁLIDA DO SERVIDOR');return}const o=L.find(x=>x.k===serverResult.reward_key);if(!o){SRB=false;say('PRÊMIO NÃO ENCONTRADO NA VERSÃO DO JOGO');return}const dup=serverResult.duplicate===true;try{srPaintBal();vPaint('cf');vPaint('lj');paint();if(serverResult.charged&&+serverResult.charged.amount>0)say('-'+serverResult.charged.amount+' DIAMANTES');else if(serverResult.free)say('GIRO GRÁTIS CONFIRMADO')}catch(e){}const cards=[...nl.querySelectorAll('#srGr .src')];let n=0;const tot=16+Math.floor(srRand100()/25);const tick=()=>{cards.forEach(c=>c.classList.remove('on'));if(n>=tot){const w=L.indexOf(o);if(cards[w])cards[w].classList.add('on');srShow(o,dup);return}if(cards.length)cards[srRand100()%cards.length].classList.add('on');n++;setTimeout(tick,60+n*n*1.1)};tick()}
 function srShow(o,dup){const c=srCard(o),r=$('srRes');
  if(o.t==='b'&&!dup){r.style.display='none';bfxRewardStartBundle(o.ids,'SAITAMA ROYALE',()=>srOk());return}if(o.t==='s'&&!dup){r.style.display='none';bfxRewardStart([o.id],'SORTE ROYALE',()=>srOk());return}
@@ -2857,7 +2859,7 @@ window.AFX={AFS:AFS,FR:FR,afAccept:afAccept,afSave:afSave,afSync:afSync,afPaint:
    social/users/<ID>/g      = nome da guilda (aparece no perfil do jogador, em tempo real) */
 const GDK='mc_gd';
 let GD={my:null,pend:[],tab:0,q:'',ct:0,del:0,meth:0,list:[],mem:[],memOk:0,chat:[],logs:[],gid:'',refs:[],rq:null,rqInit:0,seen:{},busy:0,boot:0,mu:{},muq:{}};
-try{const q=JSON.parse(localStorage.getItem(GDK)||'null');if(q){GD.my=q.my||null;GD.pend=Array.isArray(q.pend)?q.pend:[]}}catch(e){}
+/* Server is authoritative; never restore guild membership from browser storage. */
 const gdSave=()=>{try{localStorage.setItem(GDK,JSON.stringify({my:GD.my,pend:GD.pend}))}catch(e){}};
 const gdEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const gdIc=(w,c)=>ART(GD_SH,{W:c},w);
@@ -2924,32 +2926,11 @@ function gdReqWatch(on){if(GD.rq){try{GD.rq[0].off('value',GD.rq[1])}catch(e){}G
   if(GD.rqInit&&fresh.length)say('NOVO PEDIDO NA GUILDA: '+fresh[0].slice(0,10));GD.rqInit=1;
   try{inDot()}catch(e){}const p=nl.querySelector('#nlIn');if(p&&p.style.display!=='none')try{inPaint()}catch(e){}};
  ref.on('value',fn,()=>{});GD.rq=[ref,fn]}
-function gdReqAnswer(uid,ok){const S=gdSoc(),g=GD.my;if(!S||!g)return say('SEM CONEXÃO ONLINE');if(!g.lead)return say('SÓ O LÍDER PODE RESPONDER');if(GD.busy)return;
- const rn=(IN_DYN.find(x=>x.uid===uid)||{}).rn||'JOGADOR',end=()=>{GD.busy=0};
- if(!ok){GD.busy=1;const u={};u['greq/'+g.id+'/'+uid]=null;u['gres/'+uid]={g:g.id,n:g.n,ok:0,t:gdTS()};S.update(u).then(()=>{end();say('PEDIDO RECUSADO')},e=>{end();gdErr(e)});return}
- GD.busy=1;
- S.child('gmy/'+uid).once('value').then(s=>{
-  if(s.exists()){const u={};u['greq/'+g.id+'/'+uid]=null;return S.update(u).then(()=>{end();say('ELE JÁ ENTROU EM OUTRA GUILDA')})}
-  return S.child('guilds/'+g.id+'/m').transaction(c=>{c=+c||0;return c>=g.mx?undefined:c+1}).then(r=>{
-   if(!r.committed){end();say('GUILDA CHEIA');return}
-   const u={};u['gmem/'+g.id+'/'+uid]={n:rn.toUpperCase(),t:gdTS()};u['gmy/'+uid]=g.id;u['greq/'+g.id+'/'+uid]=null;u['gres/'+uid]={g:g.id,n:g.n,ok:1,t:gdTS()};
-   return S.update(u).then(()=>{end();gdLogPush(g.id,rn.toUpperCase()+' ENTROU NA GUILDA');say(rn.slice(0,10)+' ENTROU NA GUILDA')},e=>{end();S.child('guilds/'+g.id+'/m').transaction(c=>Math.max(0,(+c||1)-1));gdErr(e)})})
- }).catch(e=>{end();gdErr(e)})}
-function gdRejectAll(){const S=gdSoc(),g=GD.my;if(!S||!g||!g.lead||!IN_DYN.length)return;const u={};IN_DYN.forEach(x=>{u['greq/'+g.id+'/'+x.uid]=null;u['gres/'+x.uid]={g:g.id,n:g.n,ok:0,t:gdTS()}});S.update(u).catch(gdErr)}
+async function gdReqAnswer(uid,ok){const g=GD.my;if(!g)return say('NENHUMA GUILDA');if(!g.lead)return say('SÓ O LÍDER PODE RESPONDER');try{const r=await window.__BLOX_SUPABASE__.rpc('blox_guild_respond_v1',{p_guild_id:String(g.id),p_blox_id:String(uid),p_accept:!!ok});if(r&&r.error)throw r.error;if(!r||!r.data||r.data.ok!==true)throw Error(r&&r.data&&r.data.reason||'RESPOSTA RECUSADA');say(ok?'PEDIDO ACEITO':'PEDIDO RECUSADO');await gdBoot()}catch(e){say('FALHA AO RESPONDER PEDIDO NO SERVIDOR')}}
+async function gdRejectAll(){const g=GD.my;if(!g||!g.lead||!IN_DYN.length)return;for(const x of IN_DYN.slice()){try{await window.__BLOX_SUPABASE__.rpc('blox_guild_respond_v1',{p_guild_id:String(g.id),p_blox_id:String(x.uid),p_accept:false})}catch(e){console.warn('Guild request decline failed',e)}}await gdBoot()}
 function gdReqAct(a){const m=a.match(/^gr:([ar]):(\d+)$/);if(m)gdReqAnswer(m[2],m[1]==='a')}
 /* ---- entrar / sair / criar ---- */
-function gdJoin(id){const g=GD.list.find(x=>x.id===id);if(!g)return;
- if(GD.my)return say('VOCÊ JÁ ESTÁ EM UMA GUILDA');
- const S=gdSoc();if(!S)return say('SEM CONEXÃO ONLINE');if(!gdOkMe())return say('CONTA NÃO ENCONTRADA');
- if(g.m>=g.mx)return say('GUILDA CHEIA');
- if(GD.pend.includes(id))return say('JÁ ENVIADO');
- if(GD.busy)return;const me=gdMe();GD.busy=1;
- if(g.ap){S.child('greq/'+id+'/'+me).set({n:gdNm(),t:gdTS()}).then(()=>{GD.busy=0;GD.pend.push(id);gdSave();say('SOLICITAÇÃO ENVIADA');gdRows()},e=>{GD.busy=0;gdErr(e)});return}
- S.child('guilds/'+id+'/m').transaction(c=>{c=+c||0;return c>=g.mx?undefined:c+1}).then(r=>{
-  if(!r.committed){GD.busy=0;say('GUILDA CHEIA');return}
-  const u={};u['gmem/'+id+'/'+me]={n:gdNm(),t:gdTS()};u['gmy/'+me]=id;
-  return S.update(u).then(()=>{GD.busy=0;gdLogPush(id,gdNm()+' ENTROU NA GUILDA');say('VOCÊ ENTROU EM '+g.n.slice(0,12));GD.tab=1;gdRepaint()},e=>{GD.busy=0;S.child('guilds/'+id+'/m').transaction(c=>Math.max(0,(+c||1)-1));gdErr(e)})
- },e=>{GD.busy=0;gdErr(e)})}
+async function gdJoin(id){if(!id||GD.my)return say(GD.my?'VOCÊ JÁ ESTÁ EM UMA GUILDA':'GUILDA NÃO ENCONTRADA');if(!window.__BLOX_ACCOUNT_READY)return say('ENTRE NA CONTA');if(GD.busy)return;GD.busy=1;try{const r=await window.__BLOX_SUPABASE__.rpc('blox_join_guild_v1',{p_guild_id:String(id)});if(r&&r.error)throw r.error;const d=r&&r.data;if(!d||d.ok!==true)throw Error(d&&d.reason||'PEDIDO RECUSADO');if(d.status==='pending'){if(!GD.pend.includes(String(id)))GD.pend.push(String(id));say('SOLICITAÇÃO ENVIADA AO SERVIDOR')}else{say('VOCÊ ENTROU NA GUILDA');GD.tab=1}await gdBoot();gdRepaint()}catch(e){const m=String(e&&e.message||e);say(m.includes('guild_full')?'GUILDA CHEIA':m.includes('already_in_guild')?'VOCÊ JÁ ESTÁ EM UMA GUILDA':'FALHA AO ENTRAR NA GUILDA PELO SERVIDOR')}finally{GD.busy=0}}
 function gdAll(){return GD.list.slice()}
 function gdRows(){const R=$('gdR');if(!R)return;const q=(GD.q||'').trim().toUpperCase();
  const l=gdAll().filter(g=>!q||g.n.includes(q)||g.s.toUpperCase().includes(q)||g.id.includes(q));
@@ -2984,9 +2965,7 @@ function gdChat(){const C=$('gdCh');if(!C||!GD.my)return;const t=GD.ct;
  if(t===0)C.innerHTML=GD.chat.length?GD.chat.map(x=>`<div style="${st}"><b style="color:${x.me?'#ffc107':x.n==='SISTEMA'?'#3ddc84':'#8fe3ff'}">${gdEsc(x.n)}:</b> ${gdEsc(x.t)}</div>`).join(''):`<div style="${st};text-align:center;margin-top:260px;color:#8d8c99">SEM MENSAGENS!</div>`;
  else C.innerHTML=GD.logs.length?GD.logs.map(x=>`<div style="${st}"><b style="color:#ffc107">${x.t}</b> ${gdEsc(x.x)}</div>`).join(''):`<div style="${st};text-align:center;margin-top:260px;color:#8d8c99">SEM REGISTROS</div>`;
  C.scrollTop=C.scrollHeight}
-function gdSend(){const i=$('gdM');const t=((i&&i.value)||'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,60);if(!t||!GD.my)return;
- const S=gdSoc();if(!S)return say('SEM CONEXÃO ONLINE');GD.ct=0;
- S.child('gchat/'+GD.my.id).push({n:gdNm(),x:t,u:gdMe(),t:gdTS()}).catch(gdErr);i.value=''}
+async function gdSend(){const i=$('gdM'),t=String((i&&i.value)||'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,280);if(!t||!GD.my)return;if(!window.__BLOX_ACCOUNT_READY)return say('ENTRE NA CONTA PARA USAR O CHAT');try{const c=window.__BLOX_SUPABASE__,r=await c.rpc('blox_chat_send_v1',{p_scope:'guild',p_scope_id:String(GD.my.id),p_body:t});if(r&&r.error)throw r.error;if(i)i.value='';GD.ct=0;gdBoot()}catch(e){say(/membership/i.test(String(e&&e.message||e))?'VOCÊ NÃO É MEMBRO DESTA GUILDA':'FALHA AO ENVIAR PELO SERVIDOR')}}
 /* avatar e nível dos membros (social/users/<id>), buscados uma vez */
 function gdUser(id){if(GD.mu[id]||GD.muq[id])return;const S=gdSoc();if(!S)return;GD.muq[id]=1;
  S.child('users/'+id).once('value').then(s=>{const v=s.val()||{};GD.mu[id]={av:v.av||'',lv:+v.lv||1};GD.muq[id]=0;if(GD.tab===2&&GD.my)gdRepaint()},()=>{GD.muq[id]=0})}
@@ -3001,32 +2980,9 @@ function gdPay(){const g=HUD.BLOXCOIN>=5000,d=HUD.BLOXDIMA>=300,a=$('gdPg'),b=$(
  a.className='a '+(g?'rby':'rbt');a.innerHTML=I.gold+'<span style="margin-left:14px">5000 OURO</span>';a.style.opacity=g?1:.6;
  b.className='a '+(d?'rby':'rbt');b.innerHTML=I.dia+'<span style="margin-left:14px">300 DIAMANTES</span>';b.style.opacity=d?1:.6}
 function gdOpenC(){if(GD.my)return say('SAIA DA GUILDA ATUAL');$('gdN').value='';$('gdS').value='';GD.meth=0;gdMeth();gdPay();$('gdDlg').style.display='block'}
-function gdCreate(pay){
- if(GD.my)return say('SAIA DA GUILDA ATUAL');
- if(!gdSoc())return say('SEM CONEXÃO ONLINE');if(!gdOkMe())return say('CONTA NÃO ENCONTRADA');if(GD.busy)return;
- const n=($('gdN').value||'').trim().replace(/\s+/g,' ').toUpperCase(),s=($('gdS').value||'').trim().replace(/\s+/g,' ').toUpperCase();
- if(n.length<3||n.length>12)return say('NOME: 3 A 12 CARACTERES');
- if(s.length<3||s.length>20)return say('SLOGAN: 3 A 20 CARACTERES');
- if(pay==='g'){if(HUD.BLOXCOIN<5000)return say('MOEDAS INSUFICIENTES')}else if(HUD.BLOXDIMA<300)return say('DIAMANTES INSUFICIENTES');
- GD.busy=1;
- gdCreateFB(n,s,GD.meth,()=>{GD.busy=0;
-  if(pay==='g')HUD.BLOXCOIN-=5000;else HUD.BLOXDIMA-=300;
-  try{localStorage.setItem('mc_hud',JSON.stringify(HUD))}catch(e){}try{paintHud()}catch(e){}try{paint()}catch(e){}
-  $('gdDlg').style.display='none';say('GUILDA CRIADA!');GD.tab=1;gdRepaint()},
-  r=>{GD.busy=0;say(r==='name'?'ESSE NOME JÁ EXISTE':r==='perm'?'ATUALIZE AS REGRAS DO FIREBASE':'ERRO AO CRIAR. TENTE DE NOVO')})}
-function gdLeave(){if(!GD.my)return;
- if(!GD.del){GD.del=1;setTimeout(()=>{GD.del=0;if(GD.tab===1&&GD.my&&$('gdV'))gdPaint()},3500);gdPaint();return}
- GD.del=0;const S=gdSoc();if(!S)return say('SEM CONEXÃO ONLINE');if(GD.busy)return;GD.busy=1;
- const g=GD.my,me=gdMe();
- S.child('gmem/'+g.id).once('value').then(s=>{
-  const o=[];s.forEach(c=>{if(c.key!==me){const v=c.val()||{};o.push({id:c.key,n:String(v.n||'JOGADOR'),t:+v.t||0})}});o.sort((a,b)=>a.t-b.t);
-  const u={};u['gmy/'+me]=null;
-  if(!o.length){['guilds/','gmem/','gchat/','glog/','greq/'].forEach(p=>{u[p+g.id]=null});u['gnames/'+(g.k||gdKey(g.n))]=null}
-  else{u['gmem/'+g.id+'/'+me]=null;u['guilds/'+g.id+'/m']=o.length;if(g.lead){u['guilds/'+g.id+'/ld']=o[0].id;u['guilds/'+g.id+'/ln']=o[0].n.toUpperCase().slice(0,24)}}
-  if(o.length)gdLogPush(g.id,gdNm()+' SAIU DA GUILDA'+(g.lead?' · NOVO LÍDER: '+o[0].n.toUpperCase().slice(0,12):''));
-  gdDetach();GD.gid='';
-  return S.update(u).then(()=>{GD.busy=0;GD.my=null;PERFIL.guilda='';gdSave();try{paintHud()}catch(e){}gdPubG();try{inDot()}catch(e){}say('VOCÊ SAIU DA GUILDA');GD.tab=0;gdPaint()},e=>{GD.busy=0;gdAttach(g.id);gdErr(e)})
- }).catch(e=>{GD.busy=0;if(!GD.gid&&GD.my)gdAttach(g.id);gdErr(e)})}
+async function gdCreate(pay){if(GD.my)return say('SAIA DA GUILDA ATUAL');if(!window.__BLOX_ACCOUNT_READY||!window.__bloxPersistenceV2)return say('ENTRE NA CONTA PARA CRIAR GUILDA');if(GD.busy)return;const n=String(($('gdN').value||'')).trim().replace(/\s+/g,' ').toUpperCase(),s=String(($('gdS').value||'')).trim().replace(/\s+/g,' ').toUpperCase();if(n.length<3||n.length>12)return say('NOME: 3 A 12 CARACTERES');if(s.length<3||s.length>20)return say('SLOGAN: 3 A 20 CARACTERES');GD.busy=1;try{const currency=pay==='g'?'BLOXCOIN':'BLOXDIMA',r=await window.__bloxPersistenceV2.call('blox_create_guild_v1',{p_name:n,p_slogan:s,p_cost_currency:currency,p_requires_approval:!!GD.meth},'guild-create');if(!r||r.ok!==true)throw Error(r&&r.reason||'GUILDA NÃO CONFIRMADA');try{if(window.__bloxSyncGameState)window.__bloxSyncGameState()}catch(e){}const q=await window.__BLOX_SUPABASE__.rpc('blox_my_guild_v1');if(q&&q.error)throw q.error;const g=q&&q.data;if(!g||!g.id)throw Error('GUILDA CRIADA, MAS A LEITURA DO SERVIDOR NÃO CONFIRMOU');GD.my=g;PERFIL.guilda=g.n;GD.list=GD.list.filter(x=>x.id!==g.id);GD.list.unshift({id:g.id,n:g.n,s:g.s,lv:g.lv,h:g.h,m:g.m,mx:g.mx,ap:g.ap?1:0,ld:g.ld});$('gdDlg').style.display='none';say('GUILDA CRIADA E SALVA NO SERVIDOR');GD.tab=1;gdRepaint();gdBoot()}catch(e){const m=String(e&&e.message||e);say(m.includes('guild_name_taken')?'ESSE NOME JÁ EXISTE':m.includes('insufficient_funds')?'SALDO INSUFICIENTE':m.includes('already_in_guild')?'VOCÊ JÁ ESTÁ EM UMA GUILDA':m.includes('timeout')?'SERVIDOR DEMOROU; CONFIRA SUA GUILDA ANTES DE TENTAR DE NOVO':'ERRO DO SERVIDOR AO CRIAR GUILDA')}finally{GD.busy=0}}
+async function gdLeave(){if(!GD.my)return;if(!GD.del){GD.del=1;setTimeout(()=>{GD.del=0;if(GD.tab===1&&GD.my&&$('gdV'))gdPaint()},3500);gdPaint();return}GD.del=0;if(!window.__BLOX_ACCOUNT_READY)return say('ENTRE NA CONTA');if(GD.busy)return;GD.busy=1;try{const r=await window.__BLOX_SUPABASE__.rpc('blox_leave_guild_v1');if(r&&r.error)throw r.error;if(!r||!r.data||r.data.ok!==true)throw Error(r&&r.data&&r.data.reason||'SAÍDA RECUSADA');GD.my=null;PERFIL.guilda='';say('VOCÊ SAIU DA GUILDA');GD.tab=0;await gdBoot();gdPaint()}catch(e){say('FALHA AO SAIR DA GUILDA NO SERVIDOR')}finally{GD.busy=0}}
+
 function gdInfo(t,b){$('gdIt').textContent=t;$('gdIb').innerHTML=b;$('gdInf').style.display='block'}
 function gdAct(a){let m;
  if(a==='gld'){GD.tab=GD.my?1:0;pg('nlGl');return 1}
@@ -3047,18 +3003,10 @@ function gdAct(a){let m;
  if(a==='gld:ru'){gdInfo('REGRAS','1. RESPEITE TODOS OS MEMBROS<br>2. SEJA ATIVO NA GUILDA<br>3. NADA DE SPAM NO CHAT<br>4. OBEDEÇA AO LÍDER<br>5. AJUDE OS NOVATOS');return 1}
  return 0}
 /* liga tudo ao Firebase assim que a conexão online estiver pronta */
-function gdBoot(){if(GD.boot)return;const S=gdSoc();if(!S||!gdOkMe())return;GD.boot=1;const me=gdMe();
- S.child('guilds').on('value',s=>{const L=[];s.forEach(c=>{const v=c.val()||{};if(!v.n)return;L.push({id:c.key,n:String(v.n),s:String(v.s||''),lv:+v.lv||1,h:+v.h||0,m:+v.m||0,mx:+v.mx||20,ap:v.ap?1:0,ld:String(v.ln||'')})});
-  L.sort((a,b)=>b.h-a.h||b.m-a.m);GD.list=L;if(GD.tab===0&&$('gdR'))gdRows()},()=>{});
- S.child('gmy/'+me).on('value',s=>{try{gdMy(s.val())}catch(e){console.warn('guilda:',e)}},()=>{});
- S.child('gres/'+me).on('value',s=>{const v=s.val();if(!v)return;try{s.ref.remove()}catch(e){}
-  GD.pend=GD.pend.filter(x=>x!==v.g);gdSave();
-  if(v.ok){say('PEDIDO ACEITO: '+String(v.n||'GUILDA').slice(0,12));GD.tab=1}else say('SEU PEDIDO FOI RECUSADO');
-  if($('gdR'))gdRows()},()=>{});
- GD.pend.slice().forEach(id=>S.child('greq/'+id+'/'+me).once('value').then(x=>{if(!x.exists()&&!GD.my){GD.pend=GD.pend.filter(p=>p!==id);gdSave();if($('gdR'))gdRows()}},()=>{}))}
-setInterval(()=>{try{gdBoot()}catch(e){GD.boot=0}},1500);
-window.GDX={name:()=>GD.my?String(GD.my.n).slice(0,12):'',
- renamed:()=>{const S=gdSoc(),g=GD.my;if(!S||!g||!gdOkMe())return;const u={};u['gmem/'+g.id+'/'+gdMe()+'/n']=gdNm();if(g.lead)u['guilds/'+g.id+'/ln']=gdNm();S.update(u).catch(()=>{})}};
+async function gdServerCall(name,args){const c=window.__BLOX_SUPABASE__;if(!c||!c.rpc)throw Error('SUPABASE NÃO DISPONÍVEL');const r=await c.rpc(name,args||{});if(r&&r.error)throw r.error;return r&&r.data}
+async function gdBoot(){if(!window.__BLOX_ACCOUNT_READY||!window.__BLOX_SUPABASE__)return;const now=Date.now();if(GD.serverBusy||now-(GD.serverAt||0)<4500)return;GD.serverBusy=true;GD.serverAt=now;try{const out=await Promise.all([gdServerCall('blox_list_guilds_v1'),gdServerCall('blox_my_guild_v1'),gdServerCall('blox_my_guild_requests_v1'),gdServerCall('blox_guild_requests_v1')]);GD.list=(Array.isArray(out[0])?out[0]:[]).map(g=>({id:String(g.id),n:String(g.n||''),s:String(g.s||''),lv:+g.lv||1,h:+g.h||0,m:+g.m||0,mx:+g.mx||20,ap:g.ap?1:0,ld:String(g.ld||'')}));GD.pend=(Array.isArray(out[2])?out[2]:[]).map(x=>String(x.guild_id));IN_DYN.length=0;(Array.isArray(out[3])?out[3]:[]).forEach(function(x){const uid=String(x.blox_id||''),name=String(x.display_name||'JOGADOR').slice(0,24);IN_DYN.push({id:'gr_'+uid,t:0,dyn:1,ts:Date.parse(x.created_at)||Date.now(),uid:uid,rn:name,ti:'PEDIDO: '+name,x:'O jogador '+gdEsc(name)+' (ID '+gdEsc(uid)+') quer entrar na sua guilda.',b:[['ACEITAR','gr:a:'+uid,'color:#3ddc84;border-bottom-color:#3ddc84'],['RECUSAR','gr:r:'+uid,'color:#ff6a6a;border-bottom-color:#ff6a6a']]})});try{inDot()}catch(e){}const g=out[1];if(g&&g.id){GD.my=Object.assign({},g,{id:String(g.id),m:+g.m||0,mx:+g.mx||20,ap:g.ap?1:0,lead:g.lead?1:0,ldid:String(g.ldid||''),notice:String(g.notice||GD_DEF_NOTICE),fb:1});PERFIL.guilda=GD.my.n;GD.mem=Array.isArray(g.members)?g.members.map(x=>({id:String(x.id),n:String(x.n||'JOGADOR').toUpperCase(),t:+x.t||0})):[];GD.memOk=1;if(GD.tab===1){const rows=await gdServerCall('blox_chat_list_v1',{p_scope:'guild',p_scope_id:GD.my.id,p_limit:60});GD.chat=(Array.isArray(rows)?rows:[]).map(x=>({n:String(x.name||'JOGADOR'),t:String(x.body||''),me:String(x.account_uuid)===String((window.__googleUser&&window.__googleUser()||{}).id)}))}}else{GD.my=null;PERFIL.guilda='';GD.mem=[];GD.chat=[];GD.memOk=0}if(GD.tab===0&&$('gdR'))gdRows();if($('gdV'))gdRepaint();try{paintHud()}catch(e){}}catch(e){console.warn('Guildas/chat: leitura do servidor indisponível',e)}finally{GD.serverBusy=false}}
+setInterval(()=>{gdBoot().catch(e=>console.warn('Supabase guild refresh',e))},1500);
+window.GDX={name:()=>GD.my?String(GD.my.n).slice(0,12):'',renamed:()=>gdBoot()};
 nl.addEventListener('input',e=>{if(e.target&&e.target.id==='gdQ'){GD.q=e.target.value;gdRows()}});
 nl.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='gdM'){e.preventDefault();gdSend()}});
 
@@ -3609,9 +3557,8 @@ function chatSend(){const inp=CH.querySelector('#chIn');let x=String(inp.value||
  if(!(TEAM||botOn)){ST('ENTRE EM UMA EQUIPE PRIMEIRO');return}
  if(Date.now()-CHLAST<2500){ST('AGUARDE UM POUCO...');return}
  const raw=x;if(window.GCENSOR)x=window.GCENSOR(x);if(x===window.__tcLast&&Date.now()-CHLAST<15000){ST('NÃO REPITA A MENSAGEM');return}
- if(TEAM){if(!(window.MPF&&MPF.online&&MPF.online())){ST('SEM CONEXÃO');return}MPF.tmsg(TEAM.id,{k:'ct',x:x})}
- window.__tcLast=x;if(x!==raw)ST('PALAVRÃO CENSURADO');
- CHLAST=Date.now();inp.value='';chatAdd(1,String(PERFIL.nome||'JOGADOR'),x,AFS.me)}
+ if(TEAM){if(!(window.MPF&&MPF.online&&MPF.online())){ST('SEM CONEXÃO COM O SERVIDOR');return}const body=x;MPF.tmsg(TEAM.id,{k:'ct',x:body}).then(function(ok){if(!ok){ST('CHAT NÃO CONECTADO À SALA ONLINE');return}window.__tcLast=body;if(body!==raw)ST('PALAVRÃO CENSURADO');CHLAST=Date.now();inp.value='';chatAdd(1,String(PERFIL.nome||'JOGADOR'),body,AFS.me)}).catch(function(){ST('FALHA AO ENVIAR PELO SERVIDOR')});return}
+ window.__tcLast=x;if(x!==raw)ST('PALAVRÃO CENSURADO');CHLAST=Date.now();inp.value='';chatAdd(1,String(PERFIL.nome||'JOGADOR'),x,AFS.me)}
 function chatRecv(x){x=String(x||'').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,60);if(!x||!TEAM)return;chatAdd(0,String(TEAM.n||'AMIGO'),window.GCENSOR?window.GCENSOR(x):x,TEAM.id)}
 function chatBub(){if(!CHBX||!tpV)return;const t=Date.now();[[0,player],[1,botObj]].forEach(function(p){const i=p[0],o=p[1],e=CHE[i],b=CHB[i];
  if(!b||t-b.t>6000||!o||!o.visible){e.style.display='none';return}
@@ -5640,7 +5587,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
  var client=window.__BLOX_SUPABASE__;
  if(!client){console.warn('BLOXFIRE: Supabase Auth bridge not initialized');return}
  var SDK=window.supabase;
- var roomChannel=null,roomPoll=null,roomId=null,roomCb=null,chatCb=null,netChannel=null,netTimer=null,netRttTimer=null,matchPoll=null,matchDeadline=0,matchDone=null,authReady=false;
+ var roomChannel=null,roomPoll=null,roomId=null,roomCb=null,chatCb=null,chatPoll=null,netChannel=null,netTimer=null,netRttTimer=null,matchPoll=null,matchDeadline=0,matchDone=null,authReady=false;
  var state={online:false,room:null,lastPacket:0,errors:0};
  function uid(){var u=window.__googleUser&&window.__googleUser();return u&&u.id?String(u.id):''}
  function profileId(){var p=window.__BLOX_PROFILE||{};return String(p.blox_id||window.BLOX_ID||'')}
@@ -5658,7 +5605,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
  function refreshRoom(id,cb){apiRoomState(id).then(function(r){if(r&&r.data&&!r.error){var v=normalizeRoom(r.data);state.room=v;if(cb)cb(v);return v}return null}).catch(function(){return null})}
  function roomBroadcast(id,event,payload){var ch=roomChannel;if(!ch||roomId!==String(id))return Promise.resolve(false);return ch.send({type:'broadcast',event:event,payload:payload}).then(function(s){return s==='ok'||s==='sent'}).catch(function(){return false})}
  function watchRoom(id,cb){stopRoomWatch();if(!isOnline())return;roomId=String(id);roomCb=cb;roomChannel=client.channel(roomTopic(id),{config:{private:true,broadcast:{self:false,ack:false}}});
-  roomChannel.on('broadcast',{event:'room'},function(){refreshRoom(id,roomCb)}).on('broadcast',{event:'roomchat'},function(m){if(chatCb)chatCb(m.payload)});
+  roomChannel.on('broadcast',{event:'room'},function(){refreshRoom(id,roomCb)}).on('broadcast',{event:'team'},function(m){try{if(window.chatRecv&&m&&m.payload&&m.payload.msg)window.chatRecv(m.payload.msg.x)}catch(e){}}).on('broadcast',{event:'roomchat'},function(){});
   roomChannel.subscribe(function(s){if(s==='SUBSCRIBED'){refreshRoom(id,roomCb);if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(function(){refreshRoom(id,roomCb)},1200)}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){state.errors++;}});
  }
  function announce(id){setTimeout(function(){if(roomId!==String(id))return;refreshRoom(id,function(r){if(r)roomBroadcast(id,'room',{at:Date.now()})})},180)}
@@ -5703,13 +5650,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   toSpec:function(cb){cb&&cb(false,'nospec')},plan:roomPlan,
   watchPlan:function(r){var me=String(myId()),sp=r&&r.sp||{};if(!r||r.status!=='playing'||!r.go||!sp[me])return null;var src=Array.isArray(r.s)?r.s:[],roster=[null,null,null,null],ids=[];src.forEach(function(x,i){if(x&&x.id){roster[i]={id:String(x.id),n:String(x.n||'JOGADOR'),slot:i,team:x.team||((i>>1)+1)};ids.push(String(x.id))}});return{ids:ids,plan:{mode:'watch',mid:String(r.go.mid),roomId:String(r.id),rounds:Number(r.r)||5,roster:roster,bots:'quad',botTeam:0}}},
   start:function(cb){var id=roomId||state.room&&state.room.id;if(!id){cb&&cb(null,'off');return}callRoom(function(v,e){if(e){cb&&cb(null,e);return}state.room=v;announce(id);var p=roomPlan(v,v.go&&v.go.ro,v.go&&v.go.mid,myId());if(!p){cb&&cb(null,'need2');return}cb&&cb(p,null)},rpc('blox_start_room_v2',{p_room_id:id}))},
-  unlist:function(){},isOn:function(id){return !!(state.room&&R.slots(state.room).some(function(x){return x&&String(x.id)===String(id)}))},invite:function(id,cb){cb&&cb(false,'off')},chatSend:function(id,x,cb){var ch=roomChannel;if(!ch||String(id)!==String(roomId)){cb&&cb(false,false);return}roomBroadcast(id,'roomchat',{k:Date.now()+'-'+Math.random().toString(36).slice(2,6),f:myId(),n:myName(),x:String(x||'').slice(0,60)}).then(function(ok){cb&&cb(ok,false)})},
-  chatSub:function(id,cb){chatCb=cb;if(!roomChannel||String(id)!==String(roomId))watchRoom(id,function(v){state.room=v})},chatOff:function(){chatCb=null},
+  unlist:function(){},isOn:function(id){return !!(state.room&&R.slots(state.room).some(function(x){return x&&String(x.id)===String(id)}))},invite:function(id,cb){cb&&cb(false,'off')},chatSend:function(id,x,cb){var ch=roomChannel;if(!isOnline()||!ch||String(id)!==String(roomId)){cb&&cb(false,false);return}rpc('blox_chat_send_v1',{p_scope:'room',p_scope_id:String(id),p_body:String(x||'').slice(0,280)}).then(function(r){if(r&&r.error){cb&&cb(false,errCode(r.error)==='perm');return}roomBroadcast(id,'roomchat',{id:r&&r.data&&r.data.id});cb&&cb(true,false)}).catch(function(){cb&&cb(false,false)})},
+  chatSub:function(id,cb){chatCb=cb;if(!roomChannel||String(id)!==String(roomId))watchRoom(id,function(v){state.room=v});if(chatPoll)clearInterval(chatPoll);var last=0,load=function(){if(!chatCb||String(id)!==String(roomId))return;rpc('blox_chat_list_v1',{p_scope:'room',p_scope_id:String(id),p_limit:100}).then(function(r){if(!r||r.error||!Array.isArray(r.data))return;r.data.forEach(function(m){var k=Number(m.message_id)||0;if(k<=last)return;last=Math.max(last,k);if(chatCb)chatCb({k:String(k),f:String(m.blox_id||''),n:String(m.name||'JOGADOR'),x:String(m.body||'')})})}).catch(function(e){console.warn('Chat da sala: leitura do servidor falhou',e)})};load();chatPoll=setInterval(load,1600)},chatOff:function(){chatCb=null;if(chatPoll){clearInterval(chatPoll);chatPoll=null}},
   rm:function(){return R}
  };
  window.MPF={online:isOnline,hasCfg:isOnline,rm:R,
   find:function(done){if(matchPoll){matchDone&&matchDone(null);clearTimeout(matchPoll)}if(!isOnline()){done&&done(null);return}matchDone=done;matchDeadline=Date.now()+28000;var tick=function(){if(!matchDone)return;if(Date.now()>matchDeadline){var f=matchDone;matchDone=null;matchPoll=null;f(null);return}rpc('blox_queue_solo_v2').then(function(res){if(!matchDone)return;if(res&&res.error){if(errCode(res.error)==='perm'){var f=matchDone;matchDone=null;matchPoll=null;f(null);return}matchPoll=setTimeout(tick,1400);return}var room=resultData(res);if(room&&room.go){state.room=room;var p=roomPlan(room,room.go.ro,room.go.mid,myId());if(p){var f=matchDone;matchDone=null;matchPoll=null;f({mid:p.mid,role:p.role,id:p.opp.id,n:p.opp.n,opp:p.opp,roomId:p.roomId});return}}matchPoll=setTimeout(tick,1400)}).catch(function(){if(matchDone)matchPoll=setTimeout(tick,1800)})};tick()},find2:function(done){done&&done(null,0)},cancel:function(){if(matchPoll)clearTimeout(matchPoll);matchPoll=null;matchDone=null;if(isOnline())rpc('blox_cancel_queue_solo_v2').catch(function(){})},
-  tmsg:function(id,msg){if(roomChannel&&roomId)return roomBroadcast(roomId,'team',{id:id,msg:msg});return Promise.resolve(false)},send:function(){return false},accepted:function(){},decline:function(){},unfriend:function(){},isOn:R.isOn,
+  tmsg:function(id,msg){if(!isOnline()||!roomChannel||!roomId)return Promise.resolve(false);var text=typeof msg==='string'?msg:(msg&&msg.x)||'';return rpc('blox_chat_send_v1',{p_scope:'room',p_scope_id:String(roomId),p_body:String(text).slice(0,280)}).then(function(r){if(!r||r.error)return false;return roomBroadcast(roomId,'team',{id:id,msg:msg})}).catch(function(){return false})},send:function(){return false},accepted:function(){},decline:function(){},unfriend:function(){},isOn:R.isOn,
   soc:function(){return null},sorteChk:function(cb){cb&&cb(false)},sorteFree:function(cb){cb&&cb('off')},sorteHist:function(){},ts:function(){return Date.now()}
  };
  window.MP=window.MP||{id:myId(),remotes:{},state:{on:isOnline(),n:isOnline()?2:0,err:false,offline:!isOnline()}};
