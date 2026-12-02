@@ -1,6 +1,7 @@
 """Source-derived candidate configuration checks. No database connection or writes."""
 from pathlib import Path
 import hashlib
+import gzip
 import json
 import subprocess
 import tempfile
@@ -10,12 +11,12 @@ ROOT=Path(__file__).resolve().parents[1]
 
 class PublishedConfigCandidateTests(unittest.TestCase):
     def setUp(self):
-        self.source=ROOT/'sources/published-main-original.html'
+        self.source_bytes=(ROOT/'sources/published-main-original.html').read_bytes() if (ROOT/'sources/published-main-original.html').exists() else gzip.decompress((ROOT/'backups/published-main-original.html.gz').read_bytes())
         self.data=json.loads((ROOT/'supabase/config/published_v9_inactive_candidate.json').read_text(encoding='utf-8'))
         self.configs=self.data['server_configs']
 
     def test_source_hash_is_pinned_and_everything_is_inactive(self):
-        digest=hashlib.sha256(self.source.read_bytes()).hexdigest()
+        digest=hashlib.sha256(self.source_bytes).hexdigest()
         self.assertEqual(digest,self.data['source']['html_sha256'])
         self.assertTrue(all(row['is_active'] is False for row in self.configs.values()))
         self.assertEqual(self.configs['v2:pass']['config']['season_key'],'2026-11-30')
@@ -69,7 +70,8 @@ class PublishedConfigCandidateTests(unittest.TestCase):
     def test_builder_outputs_only_inactive_candidate_files(self):
         with tempfile.TemporaryDirectory() as d:
             out=Path(d)/'candidate.json';sql=Path(d)/'candidate.sql'
-            subprocess.run(['python3',str(ROOT/'tools/build_server_config_candidate.py'),'--source',str(self.source),'--out',str(out),'--sql-out',str(sql)],check=True,capture_output=True,text=True)
+            source=Path(d)/'published-main-original.html';source.write_bytes(self.source_bytes)
+            subprocess.run(['python3',str(ROOT/'tools/build_server_config_candidate.py'),'--source',str(source),'--out',str(out),'--sql-out',str(sql)],check=True,capture_output=True,text=True)
             self.assertEqual(json.loads(out.read_text())['server_configs'],self.configs)
             self.assertEqual(sql.read_text(),(ROOT/'supabase/config/seed_source_derived_candidate.sql').read_text())
 

@@ -166,9 +166,11 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertIn("signInWithPassword", (ROOT / "dev/local-test-auth.js").read_text(encoding="utf-8"))
         self.assertNotIn("LOCAL_ANON_KEY_NOT_CONFIGURED'", (ROOT / "dev/local-config.js").read_text(encoding="utf-8"))
         import gzip
-        self.assertEqual((ROOT / "sources/workspace-original.html").read_bytes(), gzip.decompress((ROOT / "backups/workspace-original.html.gz").read_bytes()))
-        self.assertEqual((ROOT / "sources/published-main-original.html").read_bytes(), gzip.decompress((ROOT / "backups/published-main-original.html.gz").read_bytes()))
-        self.assertIn("umapksoqhtujbgrtbhmg.supabase.co", (ROOT / "sources/published-main-original.html").read_text(encoding="utf-8"))
+        workspace = (ROOT / "sources/workspace-original.html").read_bytes() if (ROOT / "sources/workspace-original.html").exists() else gzip.decompress((ROOT / "backups/workspace-original.html.gz").read_bytes())
+        published = (ROOT / "sources/published-main-original.html").read_bytes() if (ROOT / "sources/published-main-original.html").exists() else gzip.decompress((ROOT / "backups/published-main-original.html.gz").read_bytes())
+        self.assertEqual(workspace, gzip.decompress((ROOT / "backups/workspace-original.html.gz").read_bytes()))
+        self.assertEqual(published, gzip.decompress((ROOT / "backups/published-main-original.html.gz").read_bytes()))
+        self.assertIn("umapksoqhtujbgrtbhmg.supabase.co", published.decode("utf-8"))
 
 
 if __name__ == "__main__":

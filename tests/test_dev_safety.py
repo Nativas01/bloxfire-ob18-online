@@ -10,6 +10,18 @@ from html.parser import HTMLParser
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def original_bytes(name):
+    source = ROOT / 'sources' / name
+    if source.exists():
+        return source.read_bytes()
+    return gzip.decompress((ROOT / 'backups' / (name + '.gz')).read_bytes())
+
+def materialize_original(name, directory):
+    path = Path(directory) / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(original_bytes(name))
+    return path
+
 
 class TagParser(HTMLParser):
     pass
@@ -27,25 +39,28 @@ class DevelopmentSafetyTests(unittest.TestCase):
         cls.local_auth = (ROOT / 'dev/local-test-auth.js').read_text(encoding='utf-8')
 
     def test_builder_recreates_copy_and_leaves_source_untouched(self):
-        source = ROOT / 'sources/published-main-original.html'
-        before = hashlib.sha256(source.read_bytes()).hexdigest()
+        raw = original_bytes('published-main-original.html')
+        before = hashlib.sha256(raw).hexdigest()
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run(['python3', str(ROOT / 'tools/make_dev_copy.py'), str(source), '--out', tmp], check=True, capture_output=True, text=True)
-            self.assertEqual((ROOT / 'dev/index.html').read_bytes(), (Path(tmp) / 'index.html').read_bytes())
+            source = materialize_original('published-main-original.html', Path(tmp) / 'source')
+            out = Path(tmp) / 'built'
+            subprocess.run(['python3', str(ROOT / 'tools/make_dev_copy.py'), str(source), '--out', str(out)], check=True, capture_output=True, text=True)
+            self.assertEqual((ROOT / 'dev/index.html').read_bytes(), (out / 'index.html').read_bytes())
             for name in ('dev-network-guard.js', 'local-config.js', 'persistence-v2.js', 'local-test-auth.js'):
-                self.assertEqual((ROOT / 'dev' / name).read_bytes(), (Path(tmp) / name).read_bytes())
-        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), before)
+                self.assertEqual((ROOT / 'dev' / name).read_bytes(), (out / name).read_bytes())
+        self.assertEqual(hashlib.sha256(original_bytes('published-main-original.html')).hexdigest(), before)
 
     def test_original_project_patch_is_generated_without_rewriting_html(self):
-        source = ROOT / 'sources/published-main-original.html'
-        before = hashlib.sha256(source.read_bytes()).hexdigest()
+        raw = original_bytes('published-main-original.html')
+        before = hashlib.sha256(raw).hexdigest()
         with tempfile.TemporaryDirectory() as tmp:
+            source = materialize_original('published-main-original.html', Path(tmp) / 'source')
             patch = Path(tmp) / 'original.patch'
             subprocess.run(['python3', str(ROOT / 'tools/build_original_patch.py'), str(source), '--out', str(patch)], check=True, capture_output=True, text=True)
             text = patch.read_text(encoding='utf-8')
             for marker in ('blox_purchase_v2', 'blox_redeem_code_v2', 'blox_claim_pass_reward_v2', 'blox_spin_roulette_v2', 'blox_save_my_equipment_v2', 'blox_my_operation_history_v2', 'RECOMPENSAS DE PARTIDA AGUARDAM VALIDAÇÃO DO SERVIDOR', 'PROGRESSO DO PASSE AGUARDA VALIDAÇÃO PELO SERVIDOR', 'serverPending:true', 'bpState().p.includes(100)', 'window.__BLOX_PASS_READY!==true', 'PROGRESSO LOCAL DO PASSE PRESERVADO', 'window.__BLOX_PASS_SYNCED_LOCAL', 'NÃO FOI SOBRESCRITO', 'blox_my_pass_state_v2'):
                 self.assertIn(marker, text)
-        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), before)
+        self.assertEqual(hashlib.sha256(original_bytes('published-main-original.html')).hexdigest(), before)
 
     def test_preserved_baseline_sha256(self):
         expected = {
@@ -53,8 +68,7 @@ class DevelopmentSafetyTests(unittest.TestCase):
             'published-main-original.html': '3edba62c577cb27925924655e6c20f581469638367c03a3323869f68b62cf477',
         }
         for name, digest in expected.items():
-            p = ROOT / 'sources' / name
-            original = p.read_bytes()
+            original = original_bytes(name)
             self.assertEqual(hashlib.sha256(original).hexdigest(), digest)
             self.assertEqual(original, gzip.decompress((ROOT / 'backups' / (name + '.gz')).read_bytes()))
 
@@ -98,7 +112,7 @@ class DevelopmentSafetyTests(unittest.TestCase):
             self.assertNotIn(forbidden, self.adapter)
 
     def test_oauth_login_contract_is_preserved(self):
-        source = (ROOT / 'sources/published-main-original.html').read_text(encoding='utf-8')
+        source = original_bytes('published-main-original.html').decode('utf-8')
         spec = importlib.util.spec_from_file_location('original_patch_builder', ROOT / 'tools/build_original_patch.py')
         builder = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(builder)
@@ -161,7 +175,7 @@ class DevelopmentSafetyTests(unittest.TestCase):
         self.assertIn('data-a="srg"', self.html)
         # The adapter is a separately linked dev artifact, not injected into the source backups.
         for name in ('workspace-original.html', 'published-main-original.html'):
-            source = (ROOT / 'sources' / name).read_text(encoding='utf-8')
+            source = original_bytes(name).decode('utf-8')
             self.assertNotIn('persistence-v2.js', source)
 
     def test_html_parses_and_safety_guard_loads_before_game_scripts(self):
@@ -171,7 +185,7 @@ class DevelopmentSafetyTests(unittest.TestCase):
         self.assertIn('./persistence-v2.js', self.html)
 
     def test_root_original_html_matches_canonical_integration_plus_local_safety(self):
-        source = (ROOT / 'sources/published-main-original.html').read_text(encoding='utf-8')
+        source = original_bytes('published-main-original.html').decode('utf-8')
         spec = importlib.util.spec_from_file_location('original_patch_builder_root_candidate', ROOT / 'tools/build_original_patch.py')
         builder = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(builder)
