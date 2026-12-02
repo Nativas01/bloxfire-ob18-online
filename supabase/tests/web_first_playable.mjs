@@ -129,7 +129,8 @@ try {
   assert(idempotency.same, 'repetição da mesma operação cobrou/concedeu duas vezes');
   const afterShop = await snapshot();
   assert(afterShop.inventory.includes(1) && afterShop.inventory.includes(2), 'itens comprados não chegaram ao inventário do servidor');
-  assert.equal(afterShop.bloxcoin, 200, 'saldo de moedas não refletiu as compras no servidor');
+  assert.equal(afterShop.bloxcoin, 1000, 'saldo BLOXCOIN mudou apesar de os itens serem cobrados em BLOXDIMA');
+  assert.equal(afterShop.bloxdima, 1200, 'saldo BLOXDIMA não refletiu as duas compras no servidor');
   report.push('PASS compras atômicas, itens entregues e repetição do request_id idempotente');
 
   result = await rpc('blox_save_my_equipment_v2', { p_equipped: { '0': 1 } }, 'e2e-equip-item-1');
