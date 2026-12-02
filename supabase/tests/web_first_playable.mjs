@@ -42,11 +42,25 @@ async function waitForAccount(label) {
 
 async function login(action) {
   const panel = page.locator('#bloxLocalTestAuth');
+  if (action === 'signin' && !(await panel.isVisible().catch(() => false))) {
+    // The original game may auto-resume a guest session on boot and hide the
+    // test helper after blox-auth-ready. Exercise the same Supabase password
+    // Auth API directly so the test still verifies account recovery, not UI state.
+    const result = await page.evaluate(async ({ email, password }) => {
+      const c = window.__BLOX_SUPABASE_LOCAL__;
+      if (!c || !c.auth) throw new Error('cliente Auth local ausente');
+      const r = await c.auth.signInWithPassword({ email, password });
+      if (r && r.error) throw r.error;
+      return r && r.data && r.data.session && r.data.session.user && r.data.session.user.id;
+    }, { email, password });
+    assert(result, 'GoTrue não retornou uma sessão de login por senha');
+    await waitForAccount(action);
+    return;
+  }
   await panel.locator('#bloxTestEmail').fill(email);
   await panel.locator('#bloxTestPassword').fill(password);
-  // The original game boot animation can visually cover the bottom-corner helper
-  // on some headless viewports. Trigger the same button's DOM click handler without
-  // bypassing the browser's Auth client or the local GoTrue API.
+  // Trigger the helper button handler without bypassing the browser Auth client
+  // or the local GoTrue API.
   await panel.locator(`button[data-test-auth="${action}"]`).evaluate(button => button.click());
   await waitForAccount(action);
 }
