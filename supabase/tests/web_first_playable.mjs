@@ -37,7 +37,10 @@ async function login(action) {
   const panel = page.locator('#bloxLocalTestAuth');
   await panel.locator('#bloxTestEmail').fill(email);
   await panel.locator('#bloxTestPassword').fill(password);
-  await panel.locator(`button[data-test-auth="${action}"]`).click();
+  // The original game boot animation can visually cover the bottom-corner helper
+  // on some headless viewports. Trigger the same button's DOM click handler without
+  // bypassing the browser's Auth client or the local GoTrue API.
+  await panel.locator(`button[data-test-auth="${action}"]`).evaluate(button => button.click());
   await waitForAccount(action);
 }
 
