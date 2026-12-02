@@ -6,7 +6,7 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="21"/>
+<meta name="mf-version" content="22"/>
 <meta content="BLOXFIRE OB18 · Open Beta · bandeirão fincado reto com pano animado; tag ajustada; clones dos bots sem pose/peças do emote." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_inv','[]');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
@@ -1397,7 +1397,7 @@ document.body.appendChild(cfg);
   let p;try{p=Promise.resolve(window.__mfRedeem?window.__mfRedeem(code):null)}catch(e){p=Promise.resolve(null)}
   p.then(r=>{
    if(!r)say('NÃO FOI POSSÍVEL RESGATAR AGORA','#ff4a3a');
-   else if(r.st==='ok'){say('CÓDIGO RESGATADO! RECOMPENSA RECEBIDA NA CONTA','#3ddc84');inp.value=''}
+   else if(r.st==='ok'){say(r.delivery==='mail'?'CÓDIGO RESGATADO! RECOMPENSA ENVIADA AO CORREIO. COLETE PARA RECEBER.':'CÓDIGO RESGATADO! RECOMPENSA RECEBIDA NA CONTA','#3ddc84');inp.value=''}
    else if(r.st==='pending')say('A RECOMPENSA JÁ ESTÁ NO CORREIO. COLETE PARA RECEBER.','#ffc107');
    else if(r.st==='owned')say('VOCÊ JÁ POSSUI ESTE ITEM ('+r.n.toUpperCase()+')','#ff9a1f');
    else if(r.st==='used')say('CÓDIGO JÁ UTILIZADO','#ff4a3a');
@@ -2529,7 +2529,7 @@ PANTS_SRC[106]='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaX
 /* ===== RESGATAR CÓDIGO (etapa 2): o código vive em social/codes/<CÓDIGO> {r:id do item, u:{id,uid,t}} e só é consumido por transação no Firebase (as regras do servidor garantem 1 uso global) ===== */
 window.__mfRedeem=function(code){
  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- if(!/^[A-Z0-9]{4,32}$/.test(code))return Promise.resolve({st:'invalid'});try{var previousCodeState=inLoad();if(previousCodeState.codes.includes(code))return Promise.resolve({st:'used'});if(previousCodeState.rewards.some(function(x){return x&&x.code===code}))return Promise.resolve({st:'pending'})}catch(e){}if(window.__BLOX_SUPABASE__&&!window.__ALPEX_OFFLINE){return window.__bloxPersistenceV2.call('blox_redeem_code_v2',{p_code:code},'code:'+code).then(async function(r){if(r&&r.ok){try{if(window.__bloxSyncGameState)await window.__bloxSyncGameState()}catch(syncErr){console.warn('Código confirmado; sincronização visual pendente',syncErr)}return{st:'ok'}}return{st:'error'}}).catch(function(e){var m=String(e&&e.message||e);if(/invalid_code/.test(m))return{st:'invalid'};if(/already_redeemed|code_used/.test(m))return{st:'used'};if(/already_owned/.test(m))return{st:'owned',n:'ITEM'};if(/GOOGLE|authentication_required/i.test(m))return{st:'auth'};return{st:'offline'}})}
+ if(!/^[A-Z0-9]{4,32}$/.test(code))return Promise.resolve({st:'invalid'});try{var previousCodeState=inLoad();if(previousCodeState.codes.includes(code))return Promise.resolve({st:'used'});if(previousCodeState.rewards.some(function(x){return x&&x.code===code}))return Promise.resolve({st:'pending'})}catch(e){}if(window.__BLOX_SUPABASE__&&!window.__ALPEX_OFFLINE){return window.__bloxPersistenceV2.call('blox_redeem_code_v2',{p_code:code},'code:'+code).then(async function(r){if(r&&r.ok){if(r.delivery==='mail'&&window.__bloxMailV2){try{await window.__bloxMailV2.refresh()}catch(mailErr){console.warn('Código confirmado; falha ao atualizar o Correio',mailErr)}return{st:'ok',delivery:'mail'}}try{if(window.__bloxSyncGameState)await window.__bloxSyncGameState()}catch(syncErr){console.warn('Código confirmado; sincronização visual pendente',syncErr)}return{st:'ok'}}return{st:'error'}}).catch(function(e){var m=String(e&&e.message||e);if(/invalid_code/.test(m))return{st:'invalid'};if(/already_redeemed|code_used/.test(m))return{st:'used'};if(/already_owned/.test(m))return{st:'owned',n:'ITEM'};if(/GOOGLE|authentication_required/i.test(m))return{st:'auth'};return{st:'offline'}})}
  if(code==='FIREBLOX100'){return Promise.resolve(inAddReward(code,{kind:BLOXDIMA,amount:100}))}
  if(code==='FIREBLOXCOIN100'){return Promise.resolve(inAddReward(code,{kind:BLOXCOIN,amount:100}))}
  if(code==='FIREBLOXDIMA100'){return Promise.resolve(inAddReward(code,{kind:BLOXDIMA,amount:100}))}
