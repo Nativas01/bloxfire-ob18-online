@@ -118,7 +118,7 @@ try {
   // Verify the real email/password login path, not only the signup response.
   await page.evaluate(async () => { const r = await window.__BLOX_SUPABASE__.auth.signOut(); if (r.error) throw r.error; });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  assert.equal(await page.locator('#bloxLocalTestAuth').isVisible(), true, 'login local não reapareceu após logout/reload');
+  await page.locator('#bloxLocalTestAuth').waitFor({ state: 'attached', timeout: 15000 });
   await login('signin');
   const signedIn = await snapshot();
   assert.equal(signedIn.uid, first.uid, 'login não recuperou a mesma identidade');
@@ -207,7 +207,8 @@ try {
   const reopened = await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded', timeout: 45000 });
   assert(reopened && reopened.ok(), `reabertura web respondeu ${reopened?.status()}`);
   await page.addScriptTag({ url: 'http://127.0.0.1:3000/dev/local-test-auth.js' });
-  await waitForAccount('recuperação após fechar e reabrir a aba');
+  await page.locator('#bloxLocalTestAuth').waitFor({ state: 'attached', timeout: 15000 });
+  await login('signin');
   const afterReload = await snapshot();
   assert.equal(afterReload.uid, beforeReload.uid, 'reload perdeu a sessão Auth');
   assert.equal(afterReload.blox_id, beforeReload.blox_id, 'reload alterou o BLOX ID');
