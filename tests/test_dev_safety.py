@@ -92,6 +92,13 @@ class DevelopmentSafetyTests(unittest.TestCase):
             self.assertIn(contract, patched)
         self.assertIn("await window.__bloxLoadPassStateV2()", patched)
         self.assertIn("window.__BLOX_PASS_SYNCED_LOCAL", patched)
+        finish = patched[patched.index('async function finish(s)'):patched.index('function explain(e)')]
+        self.assertIn("profileResult.ok!==true", finish)
+        self.assertIn("stateResult.ok!==true", finish)
+        self.assertLess(finish.index("stateResult.ok!==true"), finish.index("window.__gateOpen"))
+        self.assertLess(finish.index("stateResult.ok!==true"), finish.index("window.__BLOX_ACCOUNT_READY=true"))
+        self.assertIn('NÃO FOI POSSÍVEL CARREGAR O PERFIL DO SERVIDOR', finish)
+        self.assertIn('NÃO FOI POSSÍVEL CARREGAR OS DADOS DO SERVIDOR', finish)
 
     def test_migration_adds_pass_state_and_server_only_pass_rewards(self):
         sql = (ROOT / 'supabase/migrations/20261202075100_minimal_authoritative_ops.sql').read_text(encoding='utf-8')

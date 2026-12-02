@@ -18,6 +18,12 @@ def replace_once(s: str, old: str, new: str, label: str) -> str:
 
 
 def transform(s: str) -> str:
+    # Do not unlock the game or emit auth-ready until the existing profile and game-state RPCs succeed.
+    # Their exact account/profile behavior remains owned by the existing backend; failures keep the session but fail closed.
+    s=replace_once(s,
+      "async function finish(s){if(!s||!s.user)return;current=s.user;try{localStorage.removeItem('mf_guest');localStorage.setItem('blox_auth_provider',current.is_anonymous?'guest':'google')}catch(e){}try{if(window.__bloxIdRefresh)await window.__bloxIdRefresh()}catch(e){}try{if(window.__bloxSyncGameState)await window.__bloxSyncGameState()}catch(e){console.warn('BLOXFIRE account state sync',e)}try{window.__gateOpen&&window.__gateOpen()}catch(e){}window.__BLOX_ACCOUNT_READY=true;try{window.dispatchEvent(new CustomEvent('blox-auth-ready',{detail:{user:pub(current)}}))}catch(e){}}",
+      "async function finish(s){if(!s||!s.user)return false;current=s.user;window.__BLOX_ACCOUNT_READY=false;try{localStorage.removeItem('mf_guest');localStorage.setItem('blox_auth_provider',current.is_anonymous?'guest':'google')}catch(e){}var profileResult=window.__bloxIdRefresh?await window.__bloxIdRefresh():null;if(!profileResult||profileResult.ok!==true){var pe=new Error('profile_sync_failed');try{var el=document.querySelector('#gate .gee');if(el)el.textContent='NÃO FOI POSSÍVEL CARREGAR O PERFIL DO SERVIDOR. VERIFIQUE A CONEXÃO E TENTE NOVAMENTE'}catch(e){}throw pe}var stateResult=window.__bloxSyncGameState?await window.__bloxSyncGameState():null;if(!stateResult||stateResult.ok!==true){var se=new Error('game_state_sync_failed');try{var el=document.querySelector('#gate .gee');if(el)el.textContent='NÃO FOI POSSÍVEL CARREGAR OS DADOS DO SERVIDOR. VERIFIQUE A CONEXÃO E TENTE NOVAMENTE'}catch(e){}throw se}try{window.__gateOpen&&window.__gateOpen()}catch(e){}window.__BLOX_ACCOUNT_READY=true;try{window.dispatchEvent(new CustomEvent('blox-auth-ready',{detail:{user:pub(current)}}))}catch(e){}return true}",
+      'authenticated startup requires server profile and game state')
     # User-owned actions now wait for an authenticated server result; client-side prices and random outcomes are not sent.
     s=replace_once(s,
       "c.rpc('blox_save_my_equipment',{p_equipped:JSON.parse(v)})",
