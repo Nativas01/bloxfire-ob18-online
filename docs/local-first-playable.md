@@ -16,7 +16,7 @@ O seed local ativa somente a configuração source-derived do Passe/loja e `v2:r
 
 ## Executar numa máquina de desenvolvimento
 
-Pré-requisitos: Docker Desktop/Engine funcionando, Supabase CLI, Python 3 e uma cópia deste repositório na branch `zapia/bloxfire-v9-persistence-v2-20261202`. Esta sandbox de preparação não tem Docker/Podman, socket de container, Supabase CLI nem Node; portanto, os comandos abaixo ainda não foram executados aqui.
+Pré-requisitos: Docker Desktop/Engine funcionando, Supabase CLI, Python 3 e uma cópia deste repositório na branch `zapia/bloxfire-v9-persistence-v2-20261202`. As instruções abaixo servem para rodar a cópia em máquina própria; esta sandbox de preparação não expõe Docker/Podman. A execução real do stack + Chromium foi concluída em runner Ubuntu e está registrada em [GitHub Actions](https://github.com/Nativas01/bloxfire-ob18-online/actions/runs/46898931793).
 
 1. No clone da branch de revisão, inicie os serviços locais a partir do diretório raiz do projeto:
 
@@ -92,15 +92,21 @@ python3 -m pip install --user -r supabase/tests/requirements-local.txt
 python3 supabase/tests/run_embedded_postgres.py
 ```
 
-Isso valida PL/pgSQL/RPC, roles e cenário sintético num PostgreSQL isolado, mas **não** valida GoTrue, PostgREST, Realtime, OAuth ou WebView Android. O harness usa `crypt`/`gen_salt` determinísticos somente para permitir teste offline quando o pacote PG embutido não inclui `pgcrypto`; não é teste criptográfico. O Supabase Local deve usar a implementação real de `pgcrypto`. A validação final do alvo continua sendo Supabase Local completo e o APK real em aparelho.
+Isso valida PL/pgSQL/RPC, roles e cenário sintético num PostgreSQL isolado, mas **não** valida GoTrue, PostgREST, Realtime, OAuth ou WebView Android. O harness usa `crypt`/`gen_salt` determinísticos somente para permitir teste offline quando o pacote PG embutido não inclui `pgcrypto`; não é teste criptográfico. O Supabase Local usa a implementação real de `pgcrypto`. A validação web ponta a ponta já foi concluída no workflow descrito abaixo; não é validação de APK/WebView Android.
 
 ## Caminho curto para a execução web real
 
 Foi adicionado `.github/workflows/bloxfire-local-e2e.yml`, um fluxo automático para mudanças na branch de revisão e também manualmente executável em runner Ubuntu com Docker. Ele inicia somente um stack Supabase Local efêmero, aplica migrations/seed, executa as duas suites SQL, abre `dev/` em `127.0.0.1:3000` num Chromium real e testa GoTrue signup/login, perfil/BLOX ID, compras, idempotência, equipamento, código, Passe Sakura, giro grátis Angelical, recusa de giro pago e recuperação de sessão/estado após reload. A carteira de teste é creditada diretamente apenas para o Auth UID sintético recém-criado no banco efêmero. A captura do lobby é guardada por 7 dias como artefato, sem guardar segredo da stack. O workflow também encerra a stack ao final.
 
-No runner disponibilizado aqui, a CLI oficial 3.5.0 foi instalada e o perfil nativo experimental tentou iniciar sem Docker. A plataforma/glibc são compatíveis, porém o processo supervisor do stack tentou criar `/home/sb_1f68fa57800d4d94b6118ec1/.supabase`, que não existe nem é montável dentro deste sandbox; mudar `HOME` e `SUPABASE_HOME` não alterou o diretório interno do supervisor. O bloqueio é específico deste sandbox isolado, não do projeto. Por isso o workflow é o caminho mais curto: execute manualmente **BLOX FIRE — teste local web + Supabase** na branch de revisão, em runner Ubuntu hospedado com Docker.
+A tentativa de subir o runtime nativo nesta sandbox foi bloqueada porque o supervisor tentou criar `/home/sb_1f68fa57800d4d94b6118ec1/.supabase`, caminho indisponível neste container. O caminho curto foi o workflow em runner Ubuntu com Docker: ele executou com sucesso no commit `3e3183b652aecb74132069c8cfac67629477809b`; logs e captura estão no [run concluído](https://github.com/Nativas01/bloxfire-ob18-online/actions/runs/46898931793). O workflow também roda automaticamente em mudanças relevantes da branch de revisão.
 
-Este workflow executa navegador headless para provar o fluxo, mas não cria um endereço web público. Para abrir a página na máquina do usuário, clone a branch e use o Supabase Local nela; no computador, abra `http://127.0.0.1:3000`. Não exponha portas do stack Supabase à internet. A ferramenta de navegador da conversa atingiu a cota desta conta, então não foi possível abrir a página interativamente nesta sessão.
+O workflow executa o jogo no Chromium headless contra o stack efêmero e encerra o stack ao final; não cria endereço público, de propósito. Para abrir a cópia no seu computador ou celular na mesma rede, rode os passos acima numa máquina com Docker + CLI; no computador abra `http://127.0.0.1:3000`. Para celular, siga a configuração LAN logo abaixo; não exponha as portas do Supabase à internet. A visualização interativa pelo navegador embutido da conversa não esteve disponível por limite de cota, mas a execução Chromium no runner foi real.
+
+## Resultado comprovado no Supabase Local + Chromium
+
+Run `46898931793` concluído com sucesso. O log do Chromium registrou: cadastro GoTrue com e-mail sintético; perfil e BLOX ID associados ao mesmo UID; logout/login com a mesma identidade; compras de dois itens, recibo idempotente, validação de posse/equipamento, resgate de código V9; Passe Sakura Premium + dois lotes de 50 níveis, XP server-side 10.000, claim `p_100` e equipamento das três peças; giro grátis Angelical com prêmio escolhido pelo servidor (`s101`); tentativa seguinte recusada por `paid_spins_disabled`; 12 operações no histórico; reload restaurando sessão, ID, saldos, inventário, equipamento e Passe. A carteira sintética final foi 1.000 BLOXCOIN e 250 BLOXDIMA, com seis itens no inventário. A conta temporária foi criada no banco local descartável do runner, e não representa usuário nem saldo de produção. Todas as roletas pagas permaneceram desativadas.
+
+O 401 registrado antes do cadastro é a consulta do estado do Passe feita pelo cliente ainda sem sessão; os fluxos autenticados testados depois passaram. O request de logout aparece cancelado ao recarregar a aba, após o logout já ter sido respondido localmente; o login seguinte e a recuperação da sessão passaram.
 
 ## Dependências externas para o APK
 
