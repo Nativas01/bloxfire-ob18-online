@@ -77,6 +77,8 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertIn("workflow_dispatch", workflow)
         self.assertIn("supabase stack start --runtime docker", workflow)
         self.assertIn("supabase db reset", workflow)
+        self.assertIn("local-config.runtime.js", workflow)
+        self.assertNotIn("dev/index.html", workflow)
         self.assertIn("playwright install --with-deps chromium", workflow)
         self.assertIn("supabase stack stop --no-backup", workflow)
         for marker in ("signup", "signin", "blox_my_pass_state_v2", "blox_spin_roulette_v2", "paid_spins_disabled", "page.reload", "blox_my_operation_history_v2"):
@@ -154,17 +156,15 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertNotIn("120000", self.test_sql)
         self.assertIn("rollback;", self.test_sql.lower())
 
-    def test_dev_html_is_localized_and_adapter_is_linked(self):
-        dev = (ROOT / "dev/index.html").read_text(encoding="utf-8")
-        self.assertIn("http://127.0.0.1:54321", dev)
-        self.assertNotRegex(dev, r"(?i)https://[a-z0-9-]+\.supabase\.co")
-        self.assertIn('./dev-network-guard.js', dev)
-        self.assertIn('./local-config.js', dev)
-        self.assertIn('./persistence-v2.js', dev)
-        self.assertIn('./local-test-auth.js', dev)
-        self.assertIn('blox_register_me', dev)
-        self.assertIn("signInWithPassword", (ROOT / "dev/local-test-auth.js").read_text(encoding="utf-8"))
-        self.assertNotIn("LOCAL_ANON_KEY_NOT_CONFIGURED'", (ROOT / "dev/local-config.js").read_text(encoding="utf-8"))
+    def test_original_project_is_the_only_playable_html_and_uses_local_config(self):
+        original = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertFalse((ROOT / "dev/index.html").exists())
+        self.assertIn('./local-config.runtime.js', original)
+        self.assertIn('./local-config.js', original)
+        self.assertIn('./local-network-guard.js', original)
+        self.assertIn('blox_register_me', original)
+        self.assertIn("signInWithPassword", (ROOT / "supabase/tests/fixtures/local-test-auth.js").read_text(encoding="utf-8"))
+        self.assertFalse((ROOT / "tools/make_dev_copy.py").exists())
         import gzip
         workspace = (ROOT / "sources/workspace-original.html").read_bytes() if (ROOT / "sources/workspace-original.html").exists() else gzip.decompress((ROOT / "backups/workspace-original.html.gz").read_bytes())
         published = (ROOT / "sources/published-main-original.html").read_bytes() if (ROOT / "sources/published-main-original.html").exists() else gzip.decompress((ROOT / "backups/published-main-original.html.gz").read_bytes())

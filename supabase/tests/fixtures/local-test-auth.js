@@ -1,12 +1,12 @@
-/* Local-only synthetic email/password sign-in helper for the isolated dev copy.
- * It is injected only by make_dev_copy.py; never included in the original HTML/patch.
+/* Local-only synthetic email/password sign-in helper for isolated automated tests.
+ * It is injected only by the isolated automated test runner; never included in the original game HTML.
  * No password is stored or logged. The panel disappears after the server gate succeeds.
  */
 (function (w, d) {
   'use strict';
   var c = w.__BLOX_SUPABASE_LOCAL__;
-  if (!c || !c.auth || !w.__BLOXFIRE_DEV_NETWORK_GUARD__ ||
-      !w.__BLOXFIRE_DEV_NETWORK_GUARD__.permits(w.__BLOXFIRE_LOCAL_SUPABASE_URL || 'http://127.0.0.1:54321', 'GET')) return;
+  if (!c || !c.auth || !w.__BLOXFIRE_NETWORK_GUARD__ ||
+      !w.__BLOXFIRE_NETWORK_GUARD__.permits(w.__BLOXFIRE_LOCAL_SUPABASE_URL || 'http://127.0.0.1:54321', 'GET')) return;
 
   var style = d.createElement('style');
   style.textContent = '#bloxLocalTestAuth{position:fixed;z-index:2147483647;isolation:isolate;pointer-events:auto;left:12px;bottom:12px;width:min(340px,calc(100vw - 24px));box-sizing:border-box;padding:12px;background:rgba(12,12,20,.96);border:1px solid #7e57c2;color:#fff;font:14px system-ui,sans-serif;box-shadow:0 4px 20px #0009}#bloxLocalTestAuth[hidden]{display:none}#bloxLocalTestAuth strong{display:block;color:#d4b6ff;margin-bottom:8px}#bloxLocalTestAuth input{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:9px;border:1px solid #777;background:#181821;color:#fff;font:14px system-ui,sans-serif}#bloxLocalTestAuth button{margin:6px 6px 0 0;padding:8px 10px;border:1px solid #9c7bd4;background:#33264a;color:#fff;font-weight:700}#bloxLocalTestAuth output{display:block;min-height:18px;margin-top:6px;color:#ffd36a;font-size:12px}';

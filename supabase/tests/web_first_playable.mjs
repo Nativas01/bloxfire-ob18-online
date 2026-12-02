@@ -101,10 +101,10 @@ try {
   const response = await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded', timeout: 45000 });
   assert(response && response.ok(), `Web local respondeu ${response?.status()}`);
   assert.equal(await page.locator('#bloxOnlineRuntime').count(), 1, 'a raiz HTML original do jogo não carregou');
-  await page.addScriptTag({ url: 'http://127.0.0.1:3000/dev/local-test-auth.js' });
+  await page.addScriptTag({ url: 'http://127.0.0.1:3000/supabase/tests/fixtures/local-test-auth.js' });
   assert.equal(await page.locator('#bloxLocalTestAuth').isVisible(), true, 'painel local de conta sintética precisa aparecer');
   assert.equal(await page.evaluate(() => Boolean(window.__BLOX_SUPABASE_LOCAL__ && window.__bloxPersistenceV2)), true, 'cliente Auth/RPC local não carregou');
-  assert.equal(await page.evaluate(() => window.__BLOXFIRE_DEV_NETWORK_GUARD__?.permits('https://blocked-project.supabase.co/rest/v1/rpc', 'POST') === false), true, 'o guard precisa bloquear um endpoint Supabase hospedado');
+  assert.equal(await page.evaluate(() => window.__BLOXFIRE_NETWORK_GUARD__?.permits('https://blocked-project.supabase.co/rest/v1/rpc', 'POST') === false), true, 'o guard precisa bloquear um endpoint Supabase hospedado');
   report.push('PASS Chromium abriu o index.html da raiz do jogo, usando exclusivamente Supabase Local');
 
   await login('signup');
@@ -118,7 +118,7 @@ try {
   // Verify the real email/password login path, not only the signup response.
   await page.evaluate(async () => { const r = await window.__BLOX_SUPABASE__.auth.signOut(); if (r.error) throw r.error; });
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.addScriptTag({ url: 'http://127.0.0.1:3000/dev/local-test-auth.js' });
+  await page.addScriptTag({ url: 'http://127.0.0.1:3000/supabase/tests/fixtures/local-test-auth.js' });
   await page.locator('#bloxLocalTestAuth').waitFor({ state: 'attached', timeout: 15000 });
   await login('signin');
   const signedIn = await snapshot();
@@ -207,7 +207,7 @@ try {
   observePage(page);
   const reopened = await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded', timeout: 45000 });
   assert(reopened && reopened.ok(), `reabertura web respondeu ${reopened?.status()}`);
-  await page.addScriptTag({ url: 'http://127.0.0.1:3000/dev/local-test-auth.js' });
+  await page.addScriptTag({ url: 'http://127.0.0.1:3000/supabase/tests/fixtures/local-test-auth.js' });
   await page.locator('#bloxLocalTestAuth').waitFor({ state: 'attached', timeout: 15000 });
   await login('signin');
   const afterReload = await snapshot();

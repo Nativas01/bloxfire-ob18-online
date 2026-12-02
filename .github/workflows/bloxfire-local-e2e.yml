@@ -7,7 +7,8 @@ name: BLOX FIRE — teste local web + Supabase
     paths:
       - '.github/workflows/bloxfire-local-e2e.yml'
       - 'supabase/**'
-      - 'dev/**'
+      - 'local-network-guard.js'
+      - 'local-config.js'
       - 'index.html'
       - 'local-config.js'
       - 'tools/**'
@@ -84,21 +85,21 @@ jobs:
           print('Endpoint local, chave publicável e conexão DB extraídos; valores omitidos do log.')
           PY
 
-      - name: Configurar o HTML original apenas no runner efêmero
+      - name: Gerar configuração local efêmera para o teste
         run: |
           python3 - <<'PY'
-          import json, os, re
+          import json, os
           from pathlib import Path
-          p=Path('local-config.js')
-          s=p.read_text()
-          s=re.sub(r"window\.__BLOXFIRE_LOCAL_SUPABASE_URL\s*=\s*[^;]+;", "window.__BLOXFIRE_LOCAL_SUPABASE_URL = "+json.dumps(os.environ['BLOXFIRE_LOCAL_URL'])+";", s)
-          s=re.sub(r"window\.__BLOXFIRE_LOCAL_ANON_KEY\s*=\s*[^;]+;", "window.__BLOXFIRE_LOCAL_ANON_KEY = "+json.dumps(os.environ['BLOXFIRE_LOCAL_PUBLIC_KEY'])+";", s)
-          if 'LOCAL_ANON_KEY_NOT_CONFIGURED' in s or not os.environ['BLOXFIRE_LOCAL_PUBLIC_KEY'] in s:
-              raise SystemExit('O candidato original não recebeu a chave publicável local')
-          active_config="\n".join(line for line in s.splitlines() if not line.lstrip().startswith(("/*", "*", "//", "*/")))
-          if ".supabase.co" in active_config or "service_role" in active_config.lower():
-              raise SystemExit('Configuração hospedada/privilegiada proibida no candidato local')
-          p.write_text(s)
+          url=os.environ['BLOXFIRE_LOCAL_URL']
+          key=os.environ['BLOXFIRE_LOCAL_PUBLIC_KEY']
+          if '.supabase.co' in url or 'service_role' in key.lower() or key.startswith('sb_secret_'):
+              raise SystemExit('Endpoint hospedado ou chave privilegiada proibidos')
+          Path('local-config.runtime.js').write_text(
+              'window.__BLOXFIRE_LOCAL_SUPABASE_URL = '+json.dumps(url)+';\n'+
+              'window.__BLOXFIRE_LOCAL_ANON_KEY = '+json.dumps(key)+';\n'+
+              'window.__BLOXFIRE_LOCAL_ASSET_ORIGIN = '+json.dumps('http://127.0.0.1:3000')+';\n'+
+              'window.__BLOXFIRE_PERSISTENCE_V2_ENABLED = true;\n', encoding='utf-8')
+          print('Runtime config temporária criada; endpoint e chave omitidos do log.')
           PY
 
       - name: Executar suites SQL em PostgreSQL real

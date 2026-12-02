@@ -1,5 +1,5 @@
-/* Safety fence for the dev copy.
- * Default: loopback only. Optional phone testing: exact Supabase/app origins on a private IPv4 LAN.
+/* Network fence for the original BLOX FIRE project.
+ * Default: loopback only. Phone testing allows only the configured Supabase/app origins on private IPv4 LAN.
  * Never allow hosted Supabase/Firebase or any public remote service.
  */
 (function (w) {
@@ -44,7 +44,7 @@
     w.fetch = function (input, init) {
       var url = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
       var method = (init && init.method) || (input && input.method) || 'GET';
-      if (!permitted(url, method)) return Promise.reject(new TypeError('Dev network guard blocked non-local request'));
+      if (!permitted(url, method)) return Promise.reject(new TypeError('BLOX FIRE local network guard blocked non-local request'));
       return originalFetch(input, init);
     };
   }
@@ -56,13 +56,13 @@
     return originalOpen.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function () {
-    if (this.__bloxDevBlocked) throw new DOMException('Dev network guard blocked non-local request', 'NetworkError');
+    if (this.__bloxDevBlocked) throw new DOMException('BLOX FIRE local network guard blocked non-local request', 'NetworkError');
     return originalSend.apply(this, arguments);
   };
   var NativeWebSocket = w.WebSocket;
   if (NativeWebSocket) {
     w.WebSocket = function (url, protocols) {
-      if (!permitted(url, 'GET')) throw new DOMException('Dev network guard blocked remote WebSocket', 'NetworkError');
+      if (!permitted(url, 'GET')) throw new DOMException('BLOX FIRE local network guard blocked remote WebSocket', 'NetworkError');
       return protocols === undefined ? new NativeWebSocket(url) : new NativeWebSocket(url, protocols);
     };
     w.WebSocket.prototype = NativeWebSocket.prototype;
@@ -78,7 +78,7 @@
       return originalBeacon(url, data);
     };
   }
-  w.__BLOXFIRE_DEV_NETWORK_GUARD__ = Object.freeze({
+  w.__BLOXFIRE_NETWORK_GUARD__ = Object.freeze({
     mode: 'loopback-plus-explicit-private-lan-endpoints-and-static-cdn-get',
     permits: function (url, method) { return permitted(url, method); }
   });
