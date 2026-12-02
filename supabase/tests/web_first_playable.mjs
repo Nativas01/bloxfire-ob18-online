@@ -8,13 +8,16 @@ const dbUrl = process.env.BLOXFIRE_LOCAL_DB_URL;
 const report = [];
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
-const page = await context.newPage();
-page.on('pageerror', error => report.push(`PAGE_ERROR ${error.message}`));
-page.on('console', message => { if (message.type() === 'error') report.push(`CONSOLE_ERROR ${message.text()}`); });
-page.on('response', response => {
-  if (response.status() >= 400) report.push(`HTTP_${response.status()} ${response.url()}`);
-});
-page.on('requestfailed', request => report.push(`REQUEST_FAILED ${request.url()} ${request.failure()?.errorText || ''}`));
+let page = await context.newPage();
+function observePage(target) {
+  target.on('pageerror', error => report.push(`PAGE_ERROR ${error.message}`));
+  target.on('console', message => { if (message.type() === 'error') report.push(`CONSOLE_ERROR ${message.text()}`); });
+  target.on('response', response => {
+    if (response.status() >= 400) report.push(`HTTP_${response.status()} ${response.url()}`);
+  });
+  target.on('requestfailed', request => report.push(`REQUEST_FAILED ${request.url()} ${request.failure()?.errorText || ''}`));
+}
+observePage(page);
 
 async function waitForAccount(label) {
   try {
@@ -177,8 +180,12 @@ try {
   assert(history.some(x=>x.kind==='pass_claim' && x.result?.ok===true), 'recibo do Passe não aparece no histórico da conta');
   report.push(`PASS histórico server-side retornou ${history.length} operações da própria conta`);
 
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await waitForAccount('recuperação após reload');
+  await page.close();
+  page = await context.newPage();
+  observePage(page);
+  const reopened = await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  assert(reopened && reopened.ok(), `reabertura web respondeu ${reopened?.status()}`);
+  await waitForAccount('recuperação após fechar e reabrir a aba');
   const afterReload = await snapshot();
   assert.equal(afterReload.uid, beforeReload.uid, 'reload perdeu a sessão Auth');
   assert.equal(afterReload.blox_id, beforeReload.blox_id, 'reload alterou o BLOX ID');
@@ -187,7 +194,7 @@ try {
   assert.deepEqual(afterReload.inventory, beforeReload.inventory, 'reload perdeu inventário');
   assert.deepEqual(afterReload.equipped, beforeReload.equipped, 'reload perdeu equipamento');
   assert.deepEqual(afterReload.pass, beforeReload.pass, 'reload perdeu o estado do Passe');
-  report.push('PASS fechar/reabrir a página recuperou sessão, perfil, saldos, inventário, equipamento e progresso do Passe');
+  report.push('PASS fechar a aba e abrir o jogo novamente recuperou sessão, perfil, saldos, inventário, equipamento e progresso do Passe');
 
   await page.screenshot({ path: process.env.BLOXFIRE_SCREENSHOT, fullPage: false });
   console.log(report.join('\n'));
