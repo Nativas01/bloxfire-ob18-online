@@ -11,6 +11,10 @@ const context = await browser.newContext({ viewport: { width: 412, height: 915 }
 const page = await context.newPage();
 page.on('pageerror', error => report.push(`PAGE_ERROR ${error.message}`));
 page.on('console', message => { if (message.type() === 'error') report.push(`CONSOLE_ERROR ${message.text()}`); });
+page.on('response', response => {
+  if (response.status() >= 400) report.push(`HTTP_${response.status()} ${response.url()}`);
+});
+page.on('requestfailed', request => report.push(`REQUEST_FAILED ${request.url()} ${request.failure()?.errorText || ''}`));
 
 async function waitForAccount(label) {
   try {
@@ -20,8 +24,12 @@ async function waitForAccount(label) {
       return window.__BLOX_ACCOUNT_READY === true && p && p.blox_id && s && s.account_uuid;
     }, null, { timeout: 60000 });
   } catch (error) {
-    const text = await page.locator('#bloxLocalTestAuth output').textContent().catch(() => 'panel ausente');
-    throw new Error(`${label}: Auth/estado não ficou pronto (${text}); ${error.message}`);
+    const panel = page.locator('#bloxLocalTestAuth');
+    const text = await panel.locator('output').textContent().catch(() => 'output ausente');
+    const visible = await panel.isVisible().catch(() => false);
+    const fields = await panel.evaluate(el => ({ hidden: el.hidden, email: el.querySelector('input[type=email]')?.value || '', buttons: [...el.querySelectorAll('button')].map(b => ({ text: b.textContent, disabled: b.disabled })) })).catch(() => null);
+    const errors = report.filter(x => /HTTP_|REQUEST_FAILED|CONSOLE_ERROR|PAGE_ERROR/.test(x)).slice(-12).join(' | ');
+    throw new Error(`${label}: Auth/estado não ficou pronto (painel visível=${visible}; output=${text}; estado=${JSON.stringify(fields)}; rede=${errors}); ${error.message}`);
   }
 }
 
