@@ -21,7 +21,10 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
     def test_isolated_local_config_and_no_secrets(self):
         self.assertEqual(self.config["project_id"], "bloxfire-persistence-local")
         self.assertEqual(self.config["db"]["major_version"], 17)
-        self.assertFalse(self.config["db"]["seed"]["enabled"])
+        self.assertTrue(self.config["db"]["seed"]["enabled"])
+        self.assertEqual(self.config["db"]["seed"]["sql_paths"], ["./seed.sql"])
+        self.assertTrue(self.config["auth"]["enable_signup"])
+        self.assertFalse(self.config["auth"]["email"]["enable_confirmations"])
         text = (ROOT / "supabase/config.toml").read_text(encoding="utf-8")
         self.assertNotRegex(text, r"(?i)(service_role|sb_secret_|sb_publishable_|postgresql://|https://[a-z0-9-]+\.supabase\.co)")
 
@@ -33,10 +36,28 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertNotRegex(self.base, r"(?i)\binsert\s+into\b")
         self.assertIn("LOCAL TEST FIXTURE ONLY", self.base)
 
-    def test_baseline_fixture_is_outside_cli_migrations(self):
-        self.assertTrue((ROOT / "supabase/tests/fixtures/synthetic_baseline.sql").exists())
-        self.assertFalse((ROOT / "supabase/migrations/20261202075000_local_synthetic_baseline.sql").exists())
+    def test_local_only_migrations_bootstrap_synthetic_stack(self):
+        local_base = (ROOT / "supabase/migrations/20261202075000_local_synthetic_baseline.sql").read_text(encoding="utf-8")
+        profile_rpcs = (ROOT / "supabase/migrations/20261202075050_local_profile_rpcs.sql").read_text(encoding="utf-8")
+        self.assertIn("LOCAL-ONLY", local_base)
+        self.assertIn("create table public.blox_profiles", local_base)
+        self.assertIn("create table public.blox_game_state", local_base)
+        self.assertNotRegex(local_base, r"(?i)\binsert\s+into\b")
+        for name in ("blox_register_me", "blox_lookup_player", "blox_my_game_state", "blox_set_my_display_name"):
+            self.assertIn(f"function public.{name}", profile_rpcs)
+        self.assertIn("char_length(v_name)>18", profile_rpcs)
+        self.assertNotIn("00000001", profile_rpcs)
+        self.assertNotIn("c0196e46-d9c0-4905-ba1a-1ff19644b00e", profile_rpcs)
         self.assertIn("supabase/tests/fixtures/synthetic_baseline.sql", str(BASE))
+
+    def test_local_seed_has_free_angel_spin_and_no_paid_spin_enablement(self):
+        seed = (ROOT / "supabase/seed.sql").read_text(encoding="utf-8")
+        self.assertIn("LOCAL-ONLY", seed)
+        self.assertIn("v2:roulette:s", seed)
+        self.assertIn('"free_once":true', seed)
+        self.assertNotIn('"paid_enabled":true', seed)
+        self.assertIn("v2:pass", seed)
+        self.assertIn("v2:shop", seed)
 
     def test_only_two_additional_structures_and_one_state_column(self):
         tables = re.findall(r"(?i)create\s+table\s+public\.([a-z0-9_]+)", self.ops)
@@ -99,6 +120,9 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertIn('./dev-network-guard.js', dev)
         self.assertIn('./local-config.js', dev)
         self.assertIn('./persistence-v2.js', dev)
+        self.assertIn('./local-test-auth.js', dev)
+        self.assertIn('blox_register_me', dev)
+        self.assertIn("signInWithPassword", (ROOT / "dev/local-test-auth.js").read_text(encoding="utf-8"))
         self.assertNotIn("LOCAL_ANON_KEY_NOT_CONFIGURED'", (ROOT / "dev/local-config.js").read_text(encoding="utf-8"))
         import gzip
         self.assertEqual((ROOT / "sources/workspace-original.html").read_bytes(), gzip.decompress((ROOT / "backups/workspace-original.html.gz").read_bytes()))

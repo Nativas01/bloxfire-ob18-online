@@ -22,6 +22,7 @@ class DevelopmentSafetyTests(unittest.TestCase):
         cls.adapter = (ROOT / 'dev/persistence-v2.js').read_text(encoding='utf-8')
         cls.guard = (ROOT / 'dev/dev-network-guard.js').read_text(encoding='utf-8')
         cls.config = (ROOT / 'dev/local-config.js').read_text(encoding='utf-8')
+        cls.local_auth = (ROOT / 'dev/local-test-auth.js').read_text(encoding='utf-8')
 
     def test_builder_recreates_copy_and_leaves_source_untouched(self):
         source = ROOT / 'sources/published-main-original.html'
@@ -29,7 +30,7 @@ class DevelopmentSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(['python3', str(ROOT / 'tools/make_dev_copy.py'), str(source), '--out', tmp], check=True, capture_output=True, text=True)
             self.assertEqual((ROOT / 'dev/index.html').read_bytes(), (Path(tmp) / 'index.html').read_bytes())
-            for name in ('dev-network-guard.js', 'local-config.js', 'persistence-v2.js'):
+            for name in ('dev-network-guard.js', 'local-config.js', 'persistence-v2.js', 'local-test-auth.js'):
                 self.assertEqual((ROOT / 'dev' / name).read_bytes(), (Path(tmp) / name).read_bytes())
         self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), before)
 
@@ -62,11 +63,23 @@ class DevelopmentSafetyTests(unittest.TestCase):
         self.assertIn("window.__BLOX_SUPABASE_LOCAL__=c", self.html)
 
     def test_network_guard_blocks_nonlocal_service_calls(self):
-        self.assertIn("loopback-only-plus-static-cdn-get", self.guard)
+        self.assertIn("loopback-plus-explicit-private-lan-endpoints-and-static-cdn-get", self.guard)
+        self.assertIn("function isPrivateIPv4(host)", self.guard)
+        self.assertIn("matchesEndpoint(u, api)", self.guard)
+        self.assertIn("matchesEndpoint(u, app)", self.guard)
         self.assertIn("assetHosts.has(u.hostname)", self.guard)
         self.assertIn("Dev network guard blocked non-local request", self.guard)
         self.assertIn("Dev network guard blocked remote WebSocket", self.guard)
         self.assertIn("navigator.sendBeacon", self.guard)
+
+    def test_synthetic_auth_ui_is_dev_only_and_never_persists_password(self):
+        self.assertIn("signUp({ email: e, password: p", self.local_auth)
+        self.assertIn("signInWithPassword({ email: e, password: p", self.local_auth)
+        self.assertIn("__BLOXFIRE_DEV_NETWORK_GUARD__", self.local_auth)
+        self.assertIn("password.value = ''", self.local_auth)
+        self.assertNotIn("localStorage.setItem", self.local_auth)
+        self.assertIn("./local-test-auth.js", self.html)
+        self.assertIn("LOCAL_ANON_KEY_NOT_CONFIGURED", self.html)
 
     def test_adapter_is_disabled_and_uses_loopback_client_only(self):
         self.assertIn("__BLOXFIRE_PERSISTENCE_V2_ENABLED = false", self.config)

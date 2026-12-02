@@ -35,10 +35,30 @@ DO $$
 declare
   v_uid uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   v_result jsonb; v_again jsonb; v_state public.blox_game_state%rowtype;
+  v_profile jsonb; v_state_json jsonb;
   v_before bigint; v_count integer;
 begin
   perform set_config('request.jwt.claim.sub',v_uid::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_uid::text,'role','authenticated')::text,true);
+
+  -- New local-only profile implementation matches the client RPC contract and is idempotent.
+  v_profile:=public.blox_register_me();
+  v_again:=public.blox_register_me();
+  if v_profile->>'account_uuid'<>v_uid::text or v_profile->>'blox_id' !~ '^[0-9]{8}$'
+     or v_again->>'blox_id' is distinct from v_profile->>'blox_id' then
+    raise exception 'synthetic profile registration/ID contract failed: %',v_profile;
+  end if;
+  if public.blox_set_my_display_name('TESTE 123456789012')<>'TESTE 123456789012' then
+    raise exception '18-character initial display name not accepted';
+  end if;
+  v_result:=public.blox_lookup_player(v_profile->>'blox_id');
+  if v_result->>'display_name'<>'TESTE 123456789012' then raise exception 'profile lookup did not return current display name'; end if;
+  perform public.blox_set_my_display_name('JOGADOR');
+  v_state_json:=public.blox_my_game_state();
+  if v_state_json->>'account_uuid'<>v_uid::text or v_state_json->>'blox_id'<>v_profile->>'blox_id'
+     or v_state_json->>'bloxcoin'<>'20' or v_state_json->>'bloxdima'<>'10' then
+    raise exception 'profile/game-state/saldo contract failed: %',v_state_json;
+  end if;
 
   -- Purchase atomicity + retry idempotency.
   v_result:=public.blox_purchase_v2('fixture_item','10000000-0000-4000-8000-000000000001');
@@ -146,8 +166,13 @@ begin
   exception when sqlstate '22023' then null;
   end;
 
-  -- API access: data tables stay private; RPCs are auth-only; no privileged RPC is exposed to anon.
+  -- API access: data tables stay private; profile/state RPCs are auth-only; no privileged RPC is exposed to anon.
+  if has_table_privilege('authenticated','public.blox_profiles','SELECT,INSERT,UPDATE,DELETE') then raise exception 'authenticated has direct profile table access'; end if;
   if has_table_privilege('authenticated','public.blox_game_state','SELECT,INSERT,UPDATE,DELETE') then raise exception 'authenticated has direct game-state table access'; end if;
+  if not has_function_privilege('authenticated','public.blox_register_me()','EXECUTE') then raise exception 'authenticated register RPC missing'; end if;
+  if has_function_privilege('anon','public.blox_register_me()','EXECUTE') then raise exception 'anon can execute register RPC'; end if;
+  if not has_function_privilege('authenticated','public.blox_my_game_state()','EXECUTE') then raise exception 'authenticated game-state RPC missing'; end if;
+  if has_function_privilege('anon','public.blox_my_game_state()','EXECUTE') then raise exception 'anon can execute game-state RPC'; end if;
   if has_table_privilege('anon','public.blox_game_config','SELECT,INSERT,UPDATE,DELETE') then raise exception 'anon has config table access'; end if;
   if not has_function_privilege('authenticated','public.blox_purchase_v2(text,uuid)','EXECUTE') then raise exception 'authenticated purchase RPC missing'; end if;
   if not has_function_privilege('authenticated','public.blox_redeem_code_v2(text,uuid)','EXECUTE') then raise exception 'authenticated code RPC missing'; end if;
