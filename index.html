@@ -6,8 +6,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="34"/>
-<meta content="BLOXFIRE OB18 · V34: Máscara Vermelha aplicada à face visível; selo de verificação do bandeirão vem do servidor; feed só após confirmação da vítima." name="mf-notes"/>
+<meta name="mf-version" content="35"/>
+<meta content="BLOXFIRE OB18 · V35: conexão confirmada por presença Realtime; feed compartilhado e melhorias da máscara/treinamento preservadas." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.removeItem('mc_inv');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -1540,7 +1540,7 @@ function buildMock(){
 
 // ---------- ONLINE (Firebase, tempo real): status + jogadores online ----------
 function netPaint(){const st=$('n-st');if(!st)return;const N=window.__net||{on:false,n:0};
- const u=window.__googleUser&&window.__googleUser(),account=!!(u&&u.id&&window.__BLOX_PROFILE&&window.__BLOX_PROFILE.blox_id);const m=N.err?['FALHA REALTIME','#ff4a3a']:N.on?['CONECTADO','#3ddc84']:account?['SEM SERVIDOR','#ff4a3a']:['LOGIN GOOGLE','#ff4a3a'];
+ const u=window.__googleUser&&window.__googleUser(),account=!!(u&&u.id&&window.__BLOX_PROFILE&&window.__BLOX_PROFILE.blox_id);const m=N.err?['FALHA REALTIME','#ff4a3a']:N.on?['CONECTADO','#3ddc84']:account?['CONECTANDO AO SERVIDOR','#ff4a3a']:['LOGIN GOOGLE','#ff4a3a'];
  st.textContent=m[0];st.style.color=m[1];$('n-dot').style.background=m[1];
  $('n-n').textContent=N.on?Math.max(1,N.n||0):0}
 window.__netPaint=netPaint;netPaint();
@@ -5575,7 +5575,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
  var client=window.__BLOX_SUPABASE__;
  if(!client){console.warn('BLOXFIRE: Supabase Auth bridge not initialized');return}
  var SDK=window.supabase;
- var roomChannel=null,roomPoll=null,roomId=null,roomCb=null,chatCb=null,chatPoll=null,netChannel=null,netTimer=null,netRttTimer=null,matchPoll=null,matchDeadline=0,matchDone=null,authReady=false;
+ var roomChannel=null,roomPoll=null,roomId=null,roomCb=null,chatCb=null,chatPoll=null,netChannel=null,netTimer=null,netRttTimer=null,matchPoll=null,matchDeadline=0,matchDone=null,authReady=false,presenceChannel=null,presenceJoined=false;
  var state={online:false,room:null,lastPacket:0,errors:0};
  function uid(){var u=window.__googleUser&&window.__googleUser();return u&&u.id?String(u.id):''}
  function profileId(){var p=window.__BLOX_PROFILE||{};return String(p.blox_id||window.BLOX_ID||'')}
@@ -5597,10 +5597,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   roomChannel.subscribe(function(s){if(s==='SUBSCRIBED'){refreshRoom(id,roomCb);if(roomPoll)clearInterval(roomPoll);roomPoll=setInterval(function(){refreshRoom(id,roomCb)},1200)}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){state.errors++;}});
  }
  function announce(id){setTimeout(function(){if(roomId!==String(id))return;refreshRoom(id,function(r){if(r)roomBroadcast(id,'room',{at:Date.now()})})},180)}
- function setLocalProfile(p){if(!p||!p.blox_id)return;window.__BLOX_PROFILE=p;window.BLOX_ID=String(p.blox_id);try{if(window.__bloxSetId)window.__bloxSetId(p.blox_id);if(window.AFX&&window.AFX.AFS)window.AFX.AFS.me=String(p.blox_id)}catch(e){}state.online=true;state.playerId=String(p.blox_id);window.__ALPEX_OFFLINE=false;window.MF_OFFLINE=false;window.MF_ONLINE_AVAILABLE=true;window.__net={on:true,n:2,offline:false};if(window.MP){window.MP.id=String(p.blox_id);window.MP.state={on:true,n:2,err:false,offline:false}};try{if(typeof netPaint==='function')netPaint();window.__netPaint&&window.__netPaint()}catch(e){}}
+ function setLocalProfile(p){if(!p||!p.blox_id)return;window.__BLOX_PROFILE=p;window.BLOX_ID=String(p.blox_id);try{if(window.__bloxSetId)window.__bloxSetId(p.blox_id);if(window.AFX&&window.AFX.AFS)window.AFX.AFS.me=String(p.blox_id)}catch(e){}state.online=true;state.playerId=String(p.blox_id);window.__ALPEX_OFFLINE=false;window.MF_OFFLINE=false;window.MF_ONLINE_AVAILABLE=true;publishNetStatus(presenceJoined,presenceJoined?1:0,false);if(window.MP)window.MP.id=String(p.blox_id);try{if(typeof netPaint==='function')netPaint();window.__netPaint&&window.__netPaint()}catch(e){}}
  window.__bloxServerProfileSync=async function(){try{var s=await client.auth.getSession();if(!s||s.error||!s.data||!s.data.session)return false;var r=await rpc('blox_register_me');if(r&&r.error){console.warn('Perfil BLOXFIRE:',r.error);return false}var p=Array.isArray(r.data)?r.data[0]:r.data;if(!p||!p.blox_id)return false;setLocalProfile(p);return true}catch(e){console.warn('Perfil BLOXFIRE:',e);return false}};
  setTimeout(function(){window.__bloxServerProfileSync&&window.__bloxServerProfileSync()},0);
- client.auth.onAuthStateChange(function(ev,session){if(session&&session.user){setTimeout(function(){window.__bloxServerProfileSync()},0)}else{state.online=false;state.playerId='';if(roomChannel)stopRoomWatch();if(netChannel)stopNet()}});
+ function publishNetStatus(online,count,err){var n=online?Math.max(1,Number(count)||1):0;window.__net={on:!!online,n:n,offline:!isOnline(),err:!!err};if(window.MP)window.MP.state={on:!!online,n:n,err:!!err,offline:!isOnline()};try{if(typeof N!=='undefined'){N.on=!!online;N.n=n}if(typeof netPaint==='function')netPaint();window.__netPaint&&window.__netPaint()}catch(e){}}
+ function stopPresence(){presenceJoined=false;if(presenceChannel){try{client.removeChannel(presenceChannel)}catch(e){}presenceChannel=null}publishNetStatus(false,0,false)}
+ function startPresence(){if(!isOnline()||presenceChannel)return false;var ch=client.channel('blox-presence-v1',{config:{private:false,broadcast:{self:false,ack:false},presence:{key:String(myId())}}});presenceChannel=ch;ch.on('presence',{event:'sync'},function(){if(presenceChannel!==ch)return;var ps=ch.presenceState()||{},count=Object.keys(ps).length;presenceJoined=true;state.online=true;publishNetStatus(true,count,false)});ch.subscribe(function(status){if(presenceChannel!==ch)return;if(status==='SUBSCRIBED'){presenceJoined=true;state.online=true;try{var tracked=ch.track({blox_id:String(myId())});if(tracked&&tracked.catch)tracked.catch(function(e){console.warn('BLOXFIRE presence track',e)})}catch(e){}var ps=ch.presenceState()||{};publishNetStatus(true,Object.keys(ps).length||1,false)}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){presenceJoined=false;publishNetStatus(false,0,true)}});return true}
+ window.addEventListener('blox-auth-ready',function(){startPresence()});
+ client.auth.onAuthStateChange(function(ev,session){if(session&&session.user){setTimeout(function(){window.__bloxServerProfileSync()},0)}else{state.online=false;state.playerId='';stopPresence();if(roomChannel)stopRoomWatch();if(netChannel)stopNet()}});
  function roomPlan(r,ro,mid,me){if(!r||!r.go)return null;var players=Array.isArray(r.go.ro)?r.go.ro:[],self=players.find(function(x){return x&&String(x.id)===String(me)}),other=players.find(function(x){return x&&String(x.id)!==String(me)});if(!self||!other)return null;var host=String(r.h)===String(me),base={mid:String(mid||r.go.mid),role:host?'host':'guest',roomId:String(r.id)};if(r.m!=='duo'){base.mode='solo';base.opp={id:String(other.id),n:String(other.n||'JOGADOR')};return base}var roster=[null,null,null,null];players.forEach(function(x){var s=x&&Number(x.slot);if(x&&s>=0&&s<4)roster[s]={id:String(x.id),n:String(x.n||'JOGADOR')}});var slot=Number(self.slot);if(!(slot>=0&&slot<4))return null;var team=slot>>1,allySlot=(team<<1)+(slot%2?0:1),enemySlots=team===0?[2,3]:[0,1],hosted=[];for(var i=0;i<4;i++)if(!roster[i]&&host)hosted.push(i);var hostSlot={};hosted.forEach(function(s){hostSlot[s]=slot});base.mode='quad';base.slot=slot;base.roster=roster;base.team=team;base.allySlot=allySlot;base.enemySlots=enemySlots;base.hosted=hosted;base.hostSlot=hostSlot;base.flip=team===1;base.rounds=Number(r.r)||5;return base}
  function gameStateObj(){return window.NETM||null}
  function netSend(kind,payload,to){if(!netChannel||!window.NETM)return Promise.resolve(false);return netChannel.send({type:'broadcast',event:'net',payload:{kind:kind,payload:payload,from:myId(),to:to||null,at:Date.now()}}).then(function(s){return s==='ok'||s==='sent'}).catch(function(e){state.errors++;return false})}
@@ -5612,7 +5616,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   else if(d.kind==='bots'&&M.mode==='duo'&&!M.lead){var B=d.payload;for(var i=0;i<2;i++){if(B[i]&&M.rbot[i]){Object.keys(B[i]).forEach(function(k){M.rbot[i][k]=B[i][k]});M.rbot[i].t=now;M.rbot[i].gone=false}}}
   else if(d.kind==='round-end'){if(window.__netRoundEnd)window.__netRoundEnd(d.payload)}
  }
- function stopNet(){var prior=window.NETM;if(netTimer){clearInterval(netTimer);netTimer=null}if(netRttTimer){clearInterval(netRttTimer);netRttTimer=null}if(netChannel){try{client.removeChannel(netChannel)}catch(e){}netChannel=null}if(prior&&prior.roomId&&isOnline())rpc('blox_finish_room_v2',{p_room_id:String(prior.roomId)}).catch(function(){});window.NETM=null;window.NETLAST=null;window.__net={on:false,n:0,offline:true};try{if(typeof N!=='undefined'){N.on=isOnline();N.n=isOnline()?2:0}if(typeof netPaint==='function')netPaint();window.__netPaint&&window.__netPaint()}catch(e){}}
+ function stopNet(){var prior=window.NETM;if(netTimer){clearInterval(netTimer);netTimer=null}if(netRttTimer){clearInterval(netRttTimer);netRttTimer=null}if(netChannel){try{client.removeChannel(netChannel)}catch(e){}netChannel=null}if(prior&&prior.roomId&&isOnline())rpc('blox_finish_room_v2',{p_room_id:String(prior.roomId)}).catch(function(){});window.NETM=null;window.NETLAST=null;window.__net={on:false,n:0,offline:true};try{if(typeof N!=='undefined'){N.on=presenceJoined;N.n=presenceJoined?Math.max(1,N.n||1):0}window.__net={on:presenceJoined,n:presenceJoined?Math.max(1,window.__net&&window.__net.n||1):0,offline:!isOnline()};if(typeof netPaint==='function')netPaint();window.__netPaint&&window.__netPaint()}catch(e){}}
  window.NETSTOP=stopNet;
  window.NETBEGIN=function(){var plan=window.NETM_PENDING;if(!plan||!plan.roomId||!isOnline()){window.NETM=null;return false}stopNet();var currentId=myId(),M={mode:['solo','duo','quad','watch'].indexOf(plan.mode)>=0?plan.mode:'solo',mid:String(plan.mid||''),role:plan.role,lead:!!plan.lead,roomId:String(plan.roomId),opp:plan.opp||{},ally:plan.ally||{},hosted:plan.hosted||[],roster:plan.roster||[],byId:{},rh:{},rbot:[],ropp:{buf:[],off:0,t:performance.now()},rally:{buf:[],off:0,t:performance.now()}};
   if(M.mode==='quad'){M.slot=Number(plan.slot)||0;M.team=Number(plan.team)||0;M.allySlot=Number(plan.allySlot);M.enemySlots=plan.enemySlots||[];M.hostSlot=plan.hostSlot||{};M.flip=!!plan.flip;M.rounds=Number(plan.rounds)||5;M.roster.forEach(function(x,i){if(x&&x.id&&String(x.id)!==currentId)M.rh[String(x.id)]={buf:[],off:0,t:performance.now()};M.rbot[i]={buf:[],t:performance.now()}})}else if(M.mode==='watch'){M.watch=true;M.rounds=Number(plan.rounds)||5;M.bots=plan.bots||'quad';M.botTeam=Number(plan.botTeam)||0;M.roster.forEach(function(x,i){if(x&&x.id)M.rh[String(x.id)]={buf:[],off:0,t:performance.now()};M.rbot[i]={buf:[],t:performance.now()}})}
@@ -5653,8 +5657,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
  };
  window.MP=window.MP||{id:myId(),remotes:{},state:{on:isOnline(),n:isOnline()?2:0,err:false,offline:!isOnline()}};
  window.__bloxOnlineState=state;
- window.__net={on:false,n:0,offline:!isOnline()};window.MF_OFFLINE=!isOnline();window.MF_ONLINE_AVAILABLE=isOnline();
- if(isOnline())window.__net={on:true,n:2,offline:false};
+ window.__net={on:false,n:0,offline:!isOnline()};window.MF_OFFLINE=!isOnline();window.MF_ONLINE_AVAILABLE=isOnline();if(window.__BLOX_ACCOUNT_READY)startPresence();
  window.__netSend=window.__netSend||function(o){if(window.NETX)window.NETX.ev(o)};
  console.info('BLOXFIRE: sala/realtime Supabase inicializados; partidas iniciam somente após login Google.');
 })();
