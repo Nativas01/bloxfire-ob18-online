@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Run BLOXFIRE V2 SQL against a disposable real PostgreSQL server.
+
+This uses a small auth.uid()/auth.users compatibility shim, not the full Supabase
+Docker stack or GoTrue. It never connects to a remote host. All player IDs are
+synthetic test fixtures and the embedded cluster is deleted at process exit.
+"""
+from __future__ import annotations
+import json, tempfile
+from pathlib import Path
+import psycopg
+import embedded_postgres
+
+ROOT = Path(__file__).resolve().parents[2]
+BASELINE = ROOT / 'supabase/tests/fixtures/synthetic_baseline.sql'
+MIGRATION = ROOT / 'supabase/migrations/20261202075100_minimal_authoritative_ops.sql'
+SEED = ROOT / 'supabase/config/seed_source_derived_candidate.sql'
+INTEGRATION = ROOT / 'supabase/tests/local_integration.sql'
+ROLLBACK = ROOT / 'supabase/migrations/rollback_disable_v2.sql'
+
+BOOTSTRAP = r"""\set ON_ERROR_STOP on
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin;
+create schema auth;
+create table auth.users(
+ id uuid primary key, aud text, role text, email text unique, encrypted_password text,
+ email_confirmed_at timestamptz, raw_app_meta_data jsonb not null default '{}'::jsonb,
+ raw_user_meta_data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+create function auth.uid() returns uuid language sql stable as $$
+ select coalesce(
+   nullif(current_setting('request.jwt.claim.sub', true),''),
+   nullif(current_setting('request.jwt.claims', true),'')::jsonb->>'sub'
+ )::uuid
+$$;
+grant usage on schema auth to authenticated, anon;
+grant execute on function auth.uid() to authenticated, anon;
+"""
+
+
+def psql(server, sql: str, label: str) -> str:
+    try:
+        return server.psql('\\set ON_ERROR_STOP on\n' + sql)
+    except Exception as exc:
+        raise RuntimeError(f'{label} failed: {exc}') from exc
+
+
+def main() -> None:
+    results=[]
+    with tempfile.TemporaryDirectory(prefix='blox-v2-pg-') as tmp:
+        data_dir=Path(tmp)/'pgdata'
+        pg=embedded_postgres.get_server(data_dir, cleanup_mode='delete')
+        try:
+            uri=pg.get_uri()
+            if f'host={data_dir}' not in uri:
+                raise RuntimeError('Embedded database URI is not the isolated temporary Unix socket; refusing to continue')
+            with psycopg.connect(uri) as conn:
+                with conn.cursor() as cur:
+                    cur.execute('select inet_server_addr()::text, current_database()')
+                    addr,db=cur.fetchone()
+            if addr not in (None,'127.0.0.1','::1'):
+                raise RuntimeError(f'Embedded server is not loopback: {addr}')
+            results.append(f'PASS embedded PostgreSQL {db} isolated on {uri}')
+            psql(pg, BOOTSTRAP, 'auth shim bootstrap')
+            psql(pg, BASELINE.read_text(), 'synthetic baseline')
+            # Existing synthetic account created before the new migration, to prove column-only migration preservation.
+            psql(pg, r"""insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+ values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','authenticated','authenticated','preexisting-fixture@example.test','',now(),'{}','{}');
+ insert into public.blox_game_state(account_uuid,bloxcoin,bloxdima,fichas,cubefrag,magiccube,rank_points,rank_season,level,xp,inventory,equipped,emote_inventory)
+ values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',321,654,7,8,9,123,3,12,34,array[11,22],'{"0":11}'::jsonb,array['old_emote']);""", 'pre-migration synthetic account')
+            psql(pg, MIGRATION.read_text(), 'V2 migration')
+            with psycopg.connect(uri) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("select bloxcoin,bloxdima,fichas,cubefrag,magiccube,rank_points,rank_season,level,xp,inventory,equipped,emote_inventory,pass_state from public.blox_game_state where account_uuid='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'")
+                    row=cur.fetchone()
+                    expected=(321,654,7,8,9,123,3,12,34,[11,22],{'0':11},['old_emote'],{})
+                    if row is None or tuple(row)!=expected:
+                        raise AssertionError(f'Existing synthetic game data changed after migration: {row!r}')
+            results.append('PASS migration preserves pre-existing balances, rank, level, inventory, equipment and emotes; only new pass_state defaults to empty')
+            psql(pg, """insert into public.blox_game_config(config_key,config,version,is_active) values('shop','{\"legacy_marker\":\"keep\"}'::jsonb,3,true);""", 'pre-existing generic config fixture')
+            psql(pg, SEED.read_text(), 'inactive V2 candidate seed')
+            with psycopg.connect(uri) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("select count(*) from public.blox_game_config where config_key like 'v2:%' and is_active")
+                    active=cur.fetchone()[0]
+                    cur.execute("select config, is_active from public.blox_game_config where config_key='shop'")
+                    legacy=cur.fetchone()
+            if active!=0:
+                raise AssertionError(f'Candidate seed activated {active} V2 rows')
+            if legacy != ({'legacy_marker':'keep'}, True):
+                raise AssertionError(f'Candidate seed modified existing generic shop key: {legacy!r}')
+            results.append('PASS source-derived seed inserts namespaced V2 config only, all inactive; existing generic shop config is unchanged')
+            # Run the synthetic RPC/auth/atomicity/isolation/code/equipment/paid-spin-disabled suite.
+            psql(pg, INTEGRATION.read_text(), 'local RPC integration suite')
+            results.append('PASS local RPC integration suite: purchase, idempotency, insufficient funds, emotes/items, Pass rules, code limits, per-account auth/isolation, equipment ownership/slot checks, paid-spin block and free-once behavior')
+            # Verify the rollback actually leaves non-V2 configuration alone.
+            psql(pg, """insert into public.blox_game_config(config_key,config,version,is_active)
+ values('v2:rollback_probe','{}'::jsonb,1,true),('legacy:rollback_probe','{\"marker\":\"keep\"}'::jsonb,1,true)
+ on conflict(config_key) do update set is_active=excluded.is_active;
+ update public.blox_game_config set is_active=true where config_key='v2:rollback_probe';""", 'rollback fixtures')
+            psql(pg, ROLLBACK.read_text(), 'V2 scoped rollback')
+            with psycopg.connect(uri) as conn:
+                with conn.cursor() as cur:
+                    cur.execute("select is_active from public.blox_game_config where config_key='v2:rollback_probe'")
+                    v2=cur.fetchone()[0]
+                    cur.execute("select config,is_active from public.blox_game_config where config_key='legacy:rollback_probe'")
+                    legacy=cur.fetchone()
+            if v2 is not False or legacy != ({'marker':'keep'}, True):
+                raise AssertionError(f'Rollback scope failed: v2={v2!r}, legacy={legacy!r}')
+            results.append('PASS rollback disables v2: configuration only; unrelated active config remains active and unchanged')
+        finally:
+            pg.cleanup()
+    print('\n'.join(results))
+    print('PASS temporary database stopped and deleted')
+
+if __name__ == '__main__':
+    main()

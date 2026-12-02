@@ -1,0 +1,152 @@
+from pathlib import Path
+import gzip
+import hashlib
+import importlib.util
+import re
+import subprocess
+import tempfile
+import unittest
+from html.parser import HTMLParser
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class TagParser(HTMLParser):
+    pass
+
+
+class DevelopmentSafetyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (ROOT / 'dev/index.html').read_text(encoding='utf-8')
+        cls.adapter = (ROOT / 'dev/persistence-v2.js').read_text(encoding='utf-8')
+        cls.guard = (ROOT / 'dev/dev-network-guard.js').read_text(encoding='utf-8')
+        cls.config = (ROOT / 'dev/local-config.js').read_text(encoding='utf-8')
+
+    def test_builder_recreates_copy_and_leaves_source_untouched(self):
+        source = ROOT / 'sources/published-main-original.html'
+        before = hashlib.sha256(source.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(['python3', str(ROOT / 'tools/make_dev_copy.py'), str(source), '--out', tmp], check=True, capture_output=True, text=True)
+            self.assertEqual((ROOT / 'dev/index.html').read_bytes(), (Path(tmp) / 'index.html').read_bytes())
+            for name in ('dev-network-guard.js', 'local-config.js', 'persistence-v2.js'):
+                self.assertEqual((ROOT / 'dev' / name).read_bytes(), (Path(tmp) / name).read_bytes())
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), before)
+
+    def test_original_project_patch_is_generated_without_rewriting_html(self):
+        source = ROOT / 'sources/published-main-original.html'
+        before = hashlib.sha256(source.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            patch = Path(tmp) / 'original.patch'
+            subprocess.run(['python3', str(ROOT / 'tools/build_original_patch.py'), str(source), '--out', str(patch)], check=True, capture_output=True, text=True)
+            text = patch.read_text(encoding='utf-8')
+            for marker in ('blox_purchase_v2', 'blox_redeem_code_v2', 'blox_claim_pass_reward_v2', 'blox_spin_roulette_v2', 'blox_save_my_equipment_v2', 'RECOMPENSAS DE PARTIDA AGUARDAM VALIDAÇÃO DO SERVIDOR', 'PROGRESSO DO PASSE AGUARDA VALIDAÇÃO PELO SERVIDOR', 'serverPending:true', 'bpState().p.includes(100)', 'window.__BLOX_PASS_READY!==true', 'PROGRESSO LOCAL DO PASSE PRESERVADO', 'window.__BLOX_PASS_SYNCED_LOCAL', 'NÃO FOI SOBRESCRITO', 'blox_my_pass_state_v2'):
+                self.assertIn(marker, text)
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), before)
+
+    def test_preserved_baseline_sha256(self):
+        expected = {
+            'workspace-original.html': '02e46e4d4dd455f2f4a7b4ff6aa44eeb364f4abd4a281cb96f24aa21d53863a3',
+            'published-main-original.html': '3edba62c577cb27925924655e6c20f581469638367c03a3323869f68b62cf477',
+        }
+        for name, digest in expected.items():
+            p = ROOT / 'sources' / name
+            original = p.read_bytes()
+            self.assertEqual(hashlib.sha256(original).hexdigest(), digest)
+            self.assertEqual(original, gzip.decompress((ROOT / 'backups' / (name + '.gz')).read_bytes()))
+
+    def test_development_html_has_loopback_endpoint_and_no_published_project(self):
+        self.assertIn("http://127.0.0.1:54321", self.html)
+        self.assertNotRegex(self.html, r"(?i)https://[a-z0-9-]+\.supabase\.co")
+        self.assertIn("LOCAL_ANON_KEY_NOT_CONFIGURED", self.html)
+        self.assertIn("window.__BLOX_SUPABASE_LOCAL__=c", self.html)
+
+    def test_network_guard_blocks_nonlocal_service_calls(self):
+        self.assertIn("loopback-only-plus-static-cdn-get", self.guard)
+        self.assertIn("assetHosts.has(u.hostname)", self.guard)
+        self.assertIn("Dev network guard blocked non-local request", self.guard)
+        self.assertIn("Dev network guard blocked remote WebSocket", self.guard)
+        self.assertIn("navigator.sendBeacon", self.guard)
+
+    def test_adapter_is_disabled_and_uses_loopback_client_only(self):
+        self.assertIn("__BLOXFIRE_PERSISTENCE_V2_ENABLED = false", self.config)
+        self.assertIn("__BLOX_SUPABASE_LOCAL__", self.adapter)
+        self.assertNotIn("__BLOX_SUPABASE__", self.adapter)
+        self.assertIn("['localhost', '127.0.0.1', '[::1]', '::1']", self.adapter)
+        self.assertIn("user.is_anonymous", self.adapter)
+
+    def test_rpc_contracts_do_not_accept_identity_prices_or_prizes(self):
+        for rpc in ('blox_purchase_v2', 'blox_claim_pass_reward_v2', 'blox_spin_roulette_v2', 'blox_save_my_equipment_v2'):
+            self.assertIn(rpc, self.adapter)
+        for forbidden in ('p_account_uuid', 'p_balance', 'p_price', 'p_prize', 'p_xp'):
+            self.assertNotIn(forbidden, self.adapter)
+
+    def test_oauth_login_contract_is_preserved(self):
+        source = (ROOT / 'sources/published-main-original.html').read_text(encoding='utf-8')
+        spec = importlib.util.spec_from_file_location('original_patch_builder', ROOT / 'tools/build_original_patch.py')
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        patched = builder.transform(source)
+        for contract in ("flowType:'pkce'", "c.auth.signInWithOAuth({provider:'google'", "c.auth.linkIdentity({provider:'google'", 'exchangeCodeForSession(code)', "bloxfireonline://auth/callback", 'c.auth.onAuthStateChange'):
+            self.assertIn(contract, source)
+            self.assertIn(contract, patched)
+        self.assertIn("await window.__bloxLoadPassStateV2()", patched)
+        self.assertIn("window.__BLOX_PASS_SYNCED_LOCAL", patched)
+
+    def test_migration_adds_pass_state_and_server_only_pass_rewards(self):
+        sql = (ROOT / 'supabase/migrations/20261202075100_minimal_authoritative_ops.sql').read_text(encoding='utf-8')
+        self.assertIn("'pass'", sql)
+        self.assertIn("v_reward->>'track'='premium'", sql)
+        self.assertIn("v_pass_patch->>'xp_add'", sql)
+        self.assertIn("v_pass_xp:=least(10000", sql)
+        self.assertNotIn('p_xp', sql)
+        self.assertNotIn('00000001', sql)
+        self.assertNotIn('c0196e46-d9c0-4905-ba1a-1ff19644b00e', sql)
+
+    def test_migration_supports_one_free_server_spin_and_operation_history(self):
+        sql = (ROOT / 'supabase/migrations/20261202075100_minimal_authoritative_ops.sql').read_text(encoding='utf-8')
+        self.assertIn("v_free_once:=coalesce((v_cfg->>'free_once')::boolean,false)", sql)
+        self.assertIn("create function public.blox_redeem_code_v2(p_code text, p_request_id uuid)", sql)
+        self.assertIn("'already_redeemed'", sql)
+        self.assertIn("config_key='v2:code:'||lower(v_code)", sql)
+        self.assertIn("for update", sql.lower())
+        self.assertIn("pass_season_not_configured", sql)
+        self.assertIn("pass_xp_at_max", sql)
+        self.assertIn("create function public.blox_my_pass_state_v2()", sql)
+        self.assertIn("grant execute on function public.blox_my_pass_state_v2() to authenticated", sql)
+        self.assertIn("season_key", sql)
+        self.assertIn("op.result->'charged'->>'amount'='0'", sql)
+        self.assertIn('paid_spins_disabled', sql)
+        self.assertIn("config_key='v2:roulette:'||p_roulette_key", sql)
+        self.assertNotIn("config_key='roulette:'||p_roulette_key", sql)
+        self.assertIn('public.blox_game_operations', sql)
+        self.assertIn("'free',v_free", sql)
+
+    def test_candidate_rollback_disables_rpcs_without_dropping_player_data(self):
+        rollback = (ROOT / 'supabase/migrations/rollback_disable_v2.sql').read_text(encoding='utf-8').lower()
+        self.assertIn('set is_active=false', rollback)
+        self.assertIn("where config_key like 'v2:%'", rollback)
+        self.assertIn('revoke all on function public.blox_purchase_v2', rollback)
+        self.assertNotIn('drop table', rollback)
+        self.assertNotIn('drop schema', rollback)
+        self.assertNotIn('drop column', rollback)
+
+    def test_feature_adapter_does_not_replace_existing_ui_handlers(self):
+        for legacy in ('function vBuy()', 'function bpBuyConfirm()', 'function bpClaim(', 'function srSpin()'):
+            self.assertIn(legacy, self.html)
+        self.assertIn('data-a="bp:confirm"', self.html)
+        self.assertIn('data-a="srg"', self.html)
+        # The adapter is a separately linked dev artifact, not injected into the source backups.
+        for name in ('workspace-original.html', 'published-main-original.html'):
+            source = (ROOT / 'sources' / name).read_text(encoding='utf-8')
+            self.assertNotIn('persistence-v2.js', source)
+
+    def test_html_parses_and_safety_guard_loads_before_game_scripts(self):
+        TagParser().feed(self.html)
+        self.assertLess(self.html.index('./dev-network-guard.js'), self.html.index('bloxSupabaseGoogleAuth'))
+        self.assertIn('./local-config.js', self.html)
+        self.assertIn('./persistence-v2.js', self.html)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

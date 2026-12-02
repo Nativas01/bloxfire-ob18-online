@@ -3,7 +3,9 @@
 -- This intentionally does NOT DROP blox_game_state.pass_state, config, receipts, schema,
 -- or functions. Dropping them after real operations would destroy player state/history.
 begin;
-update public.blox_game_config set is_active=false, updated_at=now();
+-- V2 owns only the v2: namespace. Never deactivate pre-existing project settings.
+update public.blox_game_config set is_active=false, updated_at=now()
+ where config_key like 'v2:%';
 revoke all on function public.blox_purchase_v2(text,uuid) from public, anon, authenticated;
 revoke all on function public.blox_redeem_code_v2(text,uuid) from public, anon, authenticated;
 revoke all on function public.blox_claim_pass_reward_v2(text,uuid) from public, anon, authenticated;

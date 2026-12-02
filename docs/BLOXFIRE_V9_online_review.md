@@ -1,40 +1,56 @@
-# BLOXFIRE V9 online persistence — review branch
+# BLOXFIRE V9 — auditoria e validação técnica
 
-Branch: `zapia/bloxfire-v9-persistence-v2-20261202` (separate from `main`).
-Base commit: `b35994ea87a2097f1118fbc10f4dcedbc008f7f0`.
-Base `index.html` Git blob: `f3e51480acec7b894219397068b271511286ab47`; SHA-256 `3edba62c577cb27925924655e6c20f581469638367c03a3323869f68b62cf477`.
+Branch: `zapia/bloxfire-v9-persistence-v2-20261202` (separada da `main`). Base: `b35994ea87a2097f1118fbc10f4dcedbc008f7f0`. Nesta etapa, apenas os arquivos da branch de revisão foram corrigidos; não houve deploy nem operação em produção.
 
-## What is staged
+## Correções aplicadas após execução real
 
-- `index.html`: applies the source-locked persistence patch to the original file only. The UI now calls account-scoped server RPCs; client-supplied prices, prizes and balance deltas are not authoritative. Existing account session/profile/state flow is retained.
-- `supabase/migrations/20261202075100_minimal_authoritative_ops.sql`: new operations/config tables, account-scoped purchase/code/Pass/Roleta/equipment RPCs and server-only Pass state reader. All write RPCs are idempotent and authenticated; configuration/receipts are not directly available to API roles.
-- `supabase/config/seed_source_derived_candidate.sql` and `published_v9_inactive_candidate.json`: exact known configuration candidates derived from the pinned original. Candidate rows are inserted with `is_active=false` and `ON CONFLICT DO NOTHING`.
-- `supabase/tests/local_integration.sql`: synthetic fixtures only. Never targets real player data.
-- `supabase/migrations/rollback_disable_v2.sql`: disables/revokes V2 without deleting player data.
+1. **Rollback isolado:** as configurações V2 agora vivem apenas sob chaves `v2:*`. O rollback desativa somente `config_key LIKE 'v2:%'`; não altera `shop`, `pass`, `equipment` nem outras chaves preexistentes. Ele revoga as RPCs V2 e preserva tabelas, dados e recibos.
+2. **Fixture fora das migrações:** o baseline sintético foi movido para `supabase/tests/fixtures/synthetic_baseline.sql`, evitando que o Supabase CLI o trate como migração aplicável ao projeto.
+3. **Colisão de configuração: todas as RPCs V2 leem apenas `v2:shop`, `v2:pass`, `v2:equipment`, `v2:roulette:*` e `v2:code:*`. O seed também cria somente essas chaves e mantém tudo inativo. Isso evita tanto colisão quanto rollback acidental de configuração de outra funcionalidade.
+4. **Sorteios pagos: a RPC recusa qualquer giro que custe moeda, salvo se uma configuração V2 revisada habilitar explicitamente `paid_enabled=true`. A configuração candidata não habilita esse sinal. O teste local confirma rejeição sem débito; um giro grátis de uso único pode ocorrer no fixture e a repetição paga é recusada.
+5. **Passe antigo/local: a integração não envia nem importa XP do navegador. A tela preserva e bloqueia o uso online quando detecta XP, compra, prêmio resgatado ou outro progresso local ainda não sincronizado; o estado local não é substituído silenciosamente. Uma temporada diferente também bloqueia sem reset. A chave candidata Sakura continua sendo o marcador existente `2026-11-30`.
+6. **Falhas de runtime corrigidas: o teste real encontrou uso de `jsonb_object_length`, função indisponível no PostgreSQL, e um helper que reprocessava um objeto `pass` vazio como inválido numa compra comum. A migração agora conta chaves usando `jsonb_object_keys`; o helper omite `pass` quando não há recompensa de Passe.
 
-## Source-derived values
+## Testes executados em PostgreSQL isolado
 
-Shop products: skins 1–4 at 400 diamonds each; Criminal Neon 117 at 600; Techwear bundle 129 for 100 diamonds; Azul Ártico bundle 123 for one Magic Cube; 100 Cube Fragments for one Magic Cube; Flag emote for 2,000 diamonds; Dab emote for 600; Pass Premium for 250 and 50 Pass levels for 400.
+Executei a migração e as RPCs contra um servidor **PostgreSQL 18.6 descartável**, iniciado em socket Unix dentro de diretório temporário. O banco foi apagado ao final. A instância tem um `auth.users`/`auth.uid()` sintético que reproduz a leitura do `sub` usado nos testes; só foram usados UUIDs de fixture. Nenhum dado remoto foi consultado.
 
-Roulette pool values, weights, free-once rules, 50-diamond price and 20-diamond full-duplicate compensation are transcribed from the V9 source. Partial bundles are completed with their missing parts rather than misclassified as full duplicates. The Firebase chance bonus is hidden in online play and not included in the candidate until server-side odds are migrated.
+Resultado da suíte `supabase/tests/run_embedded_postgres.py`:
 
-The Sakura key is not a fabricated numeric season: the source declares `BP_KEY='blox_pass_sakura_cb1_v9_reset'` and the stored reset marker `passReset:'2026-11-30'`. The server key is the existing reset marker `2026-11-30`. That identifies the current local Pass namespace without translating it into an unsupported season number. Pass state is loaded using the new authenticated `blox_my_pass_state_v2()` RPC. If an account has Pass progress only in the browser or a different season key, the online Pass purchase/claim is blocked and its local data is left intact; the patch does not promote untrusted client XP into server rewards.
+- **Migração V2 executada com sucesso** sobre a base sintética.
+- Dados preexistentes sintéticos (saldos, patente, nível, XP, inventário, equipamento e emotes) permaneceram iguais; a nova coluna `pass_state` recebeu `{}`.
+- Seed candidato inseriu as chaves V2 como inativas; uma chave genérica `shop` preexistente e seu conteúdo permaneceram inalterados.
+- **Compra de item:** débito e concessão atômicos, repetição idempotente e saldo insuficiente sem alteração de inventário/saldo.
+- **Compra de emote e Passe:** concedeu emote, bloqueou compra de XP sem Passe Premium, comprou Premium com a configuração sintética e testou resgate repetido/recompensa já reivindicada.
+- **Códigos:** validou resgate idempotente, limite global sintético, prevenção de resgate repetido pela mesma conta e isolamento de conta.
+- **Equipamento:** aceitou item/emote possuído em slot válido; rejeitou item não possuído e slot incorreto.
+- **Identidade/autorização:** RPC sem `auth.uid()` foi recusada; a conta B não leu o XP da conta A nem usou saldo dela. Conferi também privilégios para `authenticated` e bloqueio para `anon`, e ausência de acesso direto às tabelas privadas.
+- **Sorteio pago:** foi recusado por padrão, sem consumir saldo nem entregar item; o teste também confirmou apenas o primeiro giro grátis e recusou a repetição paga.
+- **Rollback:** desativou a chave `v2:rollback_probe`, manteve ativa e intacta a configuração `legacy:rollback_probe` e não apagou dados.
+- O processo descartável foi parado e removido.
 
-Six embedded static code rewards are represented in inactive config only. The client patch honors existing local redeemed/pending records before calling the new RPC. It does not import or recreate any dynamic Firebase code, and does not add the old offline-only test code. Old local records cannot prove a comprehensive account-wide history, so activation needs a decision about whether historical static code redemptions can be replayed by players whose local storage was cleared.
+Também executei **30 testes Python estáticos**, incluindo contratos do login e das RPCs, namespace de configuração, política do Passe, geradores de patch/seed e segurança do ambiente de desenvolvimento. A gramática dos SQLs passou no parser `pglast`.
 
-## Explicitly not activated or deployed
+## Limite importante: não foi o stack completo do Supabase Local
 
-- The migration has not been applied to Supabase production; config seeds are inactive.
-- No player data, particularly founder account `00000001`, was queried or changed by this branch update.
-- No changes are published to GitHub Pages; this is a non-main review branch only.
-- Match rank/coin/pass-XP credits remain blocked online: the game currently decides results in browser code and multiplayer uses client broadcast. No server attestation source exists. No client-provided winner, delta, XP or prize is accepted by this patch. To restore match rewards safely, provide an authoritative match arbiter/attestation path; a server function that merely trusts `win=true` from the client is not sufficient.
+Este ambiente não tem executáveis `supabase` nem `docker`; portanto, não consegui subir o stack local completo com API, GoTrue, PostgREST e configuração real do Supabase. O PostgreSQL acima é real e executou PL/pgSQL/RPCs, mas a autenticação foi simulada pelo shim local — **não é um teste de login Google/GoTrue nem da API HTTP do Supabase**. A versão testada foi PostgreSQL 18.6, enquanto o projeto de configuração local indica PostgreSQL 17. Antes de produção, ainda é necessário repetir no Supabase Local/PG 17 ou numa instância equivalente e testar o login real.
 
-## Validation boundary
+## Compatibilidade do login e dados protegidos
 
-Local verification: 28 Python static tests pass; five SQL files parse at the outer SQL grammar level using pglast; source hash is pinned. These checks do not execute PL/pgSQL or prove RPC integration. No PostgreSQL/Supabase local runtime, browser visual test or Android/APK test has run. Review and runtime validation must happen before any migration approval.
+A inspeção estática confirmou que o fluxo existente continua usando a mesma criação do cliente Supabase, PKCE, `signInWithOAuth`, `linkIdentity`, callback `exchangeCodeForSession`, redirect de APK e `onAuthStateChange`. O patch altera o callback de persistência do equipamento para a RPC V2 e, após carregar o estado de jogo, tenta ler o Passe com a nova RPC. O teste de runtime não incluiu OAuth real, porque GoTrue não estava disponível.
 
-## Approval gates
+A conta fundadora BLOX ID `00000001` e seu UID não aparecem nos fixtures nem foram consultados, alterados ou migrados. Não há código para importar seu estado.
 
-1. Review this branch and approve application of the migration to the existing Supabase project. Separately approve activation of exact config rows; no migrations/seed/activation happen from this branch alone.
-2. Confirm acceptance of the source-derived Pass namespace string `2026-11-30` and the policy for any unrecorded historical static-code redemptions.
-3. Review test results/runtime before any Pages publication. A merge/publish to `main` is still awaiting specific approval.
+## Estado, falhas restantes e riscos
+
+- A migração, o seed e os RPCs ainda **não foram aplicados à produção**. O seed mantém toda a configuração candidata desativada.
+- Nenhum merge para `main`, publicação no GitHub Pages ou APK de lançamento foi feito.
+- O serviço de partidas ainda não fornece uma prova confiável de vencedor/XP; créditos de patente, moedas e XP de partida permanecem bloqueados online.
+- O bônus de chance das Roletas ainda é de outra fonte; permanece desativado online. E todos os giros pagos continuam desativados por padrão.
+- Códigos Firebase dinâmicos foram excluídos. Históricos de códigos estáticos que só existam no armazenamento local podem não ser recuperáveis; não há importação automática.
+- Progresso local antigo do Passe é preservado, mas não se torna autoridade no servidor. Contas com progresso local não sincronizado ficam bloqueadas no Passe online até uma política segura de migração ser definida.
+- Testes de UI visual, browser em aparelho, OAuth Google e APK não foram executados.
+
+Arquivos relevantes corrigidos/adicionados nesta auditoria: `supabase/migrations/20261202075100_minimal_authoritative_ops.sql`, `supabase/migrations/rollback_disable_v2.sql`, `supabase/config/seed_source_derived_candidate.sql`, `supabase/config/published_v9_inactive_candidate.json`, `supabase/tests/local_integration.sql`, `supabase/tests/run_embedded_postgres.py`, `supabase/tests/requirements-local.txt`, `tools/build_server_config_candidate.py`, `tools/build_original_patch.py`, `tests/test_dev_safety.py` e `tests/test_source_config_candidate.py`.
+
+**Nenhuma operação em produção está autorizada por este relatório.** Próxima etapa possível: subir o Supabase Local compatível com PG 17, executar a mesma suíte com GoTrue/PostgREST e testar OAuth sem dados reais. Migração de produção, ativação de configuração, merge/publicação e APK continuam aguardando autorizações separadas e explícitas.

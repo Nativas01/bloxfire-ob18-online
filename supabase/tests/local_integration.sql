@@ -4,6 +4,9 @@
 \set ON_ERROR_STOP on
 begin;
 
+-- Discard only the previous candidate namespace inside this rollback-only fixture transaction.
+delete from public.blox_game_config where config_key like 'v2:%';
+
 -- Synthetic accounts used only in this local test database.
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,
   raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -18,13 +21,15 @@ values
 
 -- Deliberately fictional config. It exists only inside this rollback-only test.
 insert into public.blox_game_config(config_key,config,version,is_active) values
-('shop', '{"products":{"fixture_item":{"price":{"currency":"BLOXCOIN","amount":7},"reward":{"items":[987654]},"duplicate_policy":"grant_missing"},"fixture_emote":{"price":{"currency":"BLOXDIMA","amount":3},"reward":{"emotes":["fixture_emote"]},"duplicate_policy":"grant_missing"},"fixture_expensive":{"price":{"currency":"BLOXCOIN","amount":999},"reward":{"items":[987657]},"duplicate_policy":"grant_missing"},"fixture_pass_premium":{"price":{"currency":"BLOXDIMA","amount":2},"reward":{"pass":{"paid":true,"season_key":"2099-01-01"}},"duplicate_policy":"grant_missing"},"fixture_pass_xp":{"price":{"currency":"BLOXCOIN","amount":1},"reward":{"pass":{"xp_add":5}},"duplicate_policy":"grant_missing"}}}',1,true),
-('pass', '{"season_key":"2099-01-01","rewards":[{"key":"fixture_reward","level":1,"required_xp":10,"track":"free","reward":{"items":[987655]}},{"key":"fixture_duplicate","level":1,"required_xp":10,"track":"free","reward":{"items":[987655]}},{"key":"fixture_premium_reward","level":1,"required_xp":10,"track":"premium","reward":{"items":[987658]}}]}',1,true),
-('roulette:fixture', '{"cost_currency":"BLOXCOIN","cost_amount":5,"rewards":[{"key":"fixture_prize","weight":1,"reward":{"items":[987656]},"duplicate_reward":{"currencies":{"FICHAS":2}}}]}',1,true),
-('roulette:fixture_free', '{"cost_currency":"BLOXDIMA","cost_amount":1,"free_once":true,"rewards":[{"key":"fixture_free_prize","weight":1,"reward":{"currencies":{"FICHAS":1}}}]}',1,true),
-('roulette:fixture_bundle', '{"cost_currency":"BLOXCOIN","cost_amount":5,"rewards":[{"key":"fixture_bundle_prize","weight":1,"reward":{"items":[987660,987661]},"duplicate_reward":{"currencies":{"BLOXDIMA":20}}}]}',1,true),
-('code:fixtureone', '{"reward":{"currencies":{"BLOXDIMA":5}},"max_uses":1,"uses":0}',1,true),
-('equipment', '{"item_slots":{"987654":0,"987655":1,"987656":2}}',1,true);
+('legacy:shop', '{"name":"PREEXISTING CONFIG","marker":"preserve"}'::jsonb,1,true),
+('v2:shop', '{"products":{"fixture_item":{"price":{"currency":"BLOXCOIN","amount":7},"reward":{"items":[987654]},"duplicate_policy":"grant_missing"},"fixture_emote":{"price":{"currency":"BLOXDIMA","amount":3},"reward":{"emotes":["fixture_emote"]},"duplicate_policy":"grant_missing"},"fixture_expensive":{"price":{"currency":"BLOXCOIN","amount":999},"reward":{"items":[987657]},"duplicate_policy":"grant_missing"},"fixture_pass_premium":{"price":{"currency":"BLOXDIMA","amount":2},"reward":{"pass":{"paid":true,"season_key":"2099-01-01"}},"duplicate_policy":"grant_missing"},"fixture_pass_xp":{"price":{"currency":"BLOXCOIN","amount":1},"reward":{"pass":{"xp_add":5}},"duplicate_policy":"grant_missing"}}}',1,true),
+('v2:pass', '{"season_key":"2099-01-01","rewards":[{"key":"fixture_reward","level":1,"required_xp":10,"track":"free","reward":{"items":[987655]}},{"key":"fixture_duplicate","level":1,"required_xp":10,"track":"free","reward":{"items":[987655]}},{"key":"fixture_premium_reward","level":1,"required_xp":10,"track":"premium","reward":{"items":[987658]}}]}',1,true),
+('v2:roulette:fixture', '{"cost_currency":"BLOXCOIN","cost_amount":5,"rewards":[{"key":"fixture_prize","weight":1,"reward":{"items":[987656]},"duplicate_reward":{"currencies":{"FICHAS":2}}}]}',1,true),
+('v2:roulette:fixture_free', '{"cost_currency":"BLOXDIMA","cost_amount":1,"free_once":true,"rewards":[{"key":"fixture_free_prize","weight":1,"reward":{"currencies":{"FICHAS":1}}}]}',1,true),
+('v2:roulette:fixture_bundle', '{"cost_currency":"BLOXCOIN","cost_amount":5,"rewards":[{"key":"fixture_bundle_prize","weight":1,"reward":{"items":[987660,987661]},"duplicate_reward":{"currencies":{"BLOXDIMA":20}}}]}',1,true),
+('v2:code:fixtureone', '{"reward":{"currencies":{"BLOXDIMA":5}},"max_uses":1,"uses":0}',1,true),
+('v2:equipment', '{"item_slots":{"987654":"0","987655":"1","987656":"2","987660":"0","987661":"1"}}'::jsonb,1,true),
+('legacy:equipment', '{"item_slots":{"1":"legacy"}}'::jsonb,1,true);
 
 DO $$
 declare
@@ -95,37 +100,37 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','role','authenticated')::text,true);
   v_result:=public.blox_redeem_code_v2('FIXTUREONE','50000000-0000-4000-8000-000000000003');
   if v_result->>'reason'<>'code_used' then raise exception 'globally exhausted code was accepted: %',v_result; end if;
+  v_again:=public.blox_my_pass_state_v2();
+  if v_again->>'xp'<>'0' then raise exception 'account B read account A Pass state'; end if;
+  v_result:=public.blox_purchase_v2('fixture_item','10000000-0000-4000-8000-000000000020');
+  if v_result->>'reason'<>'insufficient_funds' then raise exception 'account B purchase did not use own balance'; end if;
+  perform set_config('request.jwt.claim.sub','',true);
+  perform set_config('request.jwt.claims','{}',true);
+  begin
+    perform public.blox_redeem_code_v2('FIXTUREONE','50000000-0000-4000-8000-000000000004');
+    raise exception 'unauthenticated code redemption unexpectedly ran';
+  exception when sqlstate '28000' then null;
+  end;
   perform set_config('request.jwt.claim.sub',v_uid::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_uid::text,'role','authenticated')::text,true);
 
-  -- Secure server-side roulette result; retry is not another paid spin.
+  -- Paid roulette is hard-disabled unless a separately reviewed V2 config explicitly enables it.
+  select * into v_state from public.blox_game_state where account_uuid=v_uid;
   v_before:=v_state.bloxcoin;
   v_result:=public.blox_spin_roulette_v2('fixture','30000000-0000-4000-8000-000000000001');
   v_again:=public.blox_spin_roulette_v2('fixture','30000000-0000-4000-8000-000000000001');
-  if v_result->>'ok'<>'true' or v_again is distinct from v_result then raise exception 'roulette/idempotency failed'; end if;
+  if v_result->>'reason'<>'paid_spins_disabled' or v_again is distinct from v_result then raise exception 'paid spin should stay disabled/idempotent: %',v_result; end if;
   select * into v_state from public.blox_game_state where account_uuid=v_uid;
-  if v_state.bloxcoin<>v_before-5 or not (987656=any(v_state.inventory)) then raise exception 'roulette cost/reward mismatch'; end if;
-  -- A repeated unique prize uses the explicitly configured local-only compensation.
-  v_result:=public.blox_spin_roulette_v2('fixture','30000000-0000-4000-8000-000000000002');
-  select * into v_state from public.blox_game_state where account_uuid=v_uid;
-  if v_result->>'ok'<>'true' or v_result->>'duplicate'<>'true' or v_state.fichas<>22 then raise exception 'duplicate reward compensation failed'; end if;
+  if v_state.bloxcoin<>v_before or 987656=any(v_state.inventory) then raise exception 'disabled paid spin changed player data'; end if;
 
-  -- A partially owned multi-item prize grants only missing items, without duplicate compensation.
-  update public.blox_game_state set inventory=array_append(inventory,987660) where account_uuid=v_uid;
-  v_result:=public.blox_spin_roulette_v2('fixture_bundle','30000000-0000-4000-8000-000000000020');
-  select * into v_state from public.blox_game_state where account_uuid=v_uid;
-  if v_result->>'ok'<>'true' or v_result->>'duplicate'<>'false'
-     or not (987660=any(v_state.inventory)) or not (987661=any(v_state.inventory))
-     or v_result->'grant'->'items' <> '[987661]'::jsonb then raise exception 'partially-owned bundle was not completed: %',v_result; end if;
-
-  -- The one-time free spin is recorded server-side; subsequent request ID is charged once.
+  -- A free-once fixture works once and refuses the paid repeat without charging.
   v_before:=v_state.bloxdima;
   v_result:=public.blox_spin_roulette_v2('fixture_free','30000000-0000-4000-8000-000000000010');
   v_again:=public.blox_spin_roulette_v2('fixture_free','30000000-0000-4000-8000-000000000010');
   if v_result->>'ok'<>'true' or v_result->>'free'<>'true' or v_result->'charged'->>'amount'<>'0' or v_again is distinct from v_result then raise exception 'free roulette/idempotency failed: %',v_result; end if;
   v_result:=public.blox_spin_roulette_v2('fixture_free','30000000-0000-4000-8000-000000000011');
   select * into v_state from public.blox_game_state where account_uuid=v_uid;
-  if v_result->>'ok'<>'true' or v_result->>'free'<>'false' or v_result->'charged'->>'amount'<>'1' or v_state.bloxdima<>v_before-1 then raise exception 'free roulette was repeated or charged incorrectly'; end if;
+  if v_result->>'reason'<>'paid_spins_disabled' or v_state.bloxdima<>v_before then raise exception 'paid follow-up to free spin was not blocked'; end if;
 
   -- Equipment accepts owned ID in matching catalog slot plus known fallback; rejects unknown/unowned.
   v_result:=public.blox_save_my_equipment_v2('{"0":987654,"1":1999,"ems":["fixture_emote"]}'::jsonb,'40000000-0000-4000-8000-000000000001');

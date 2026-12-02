@@ -1,0 +1,110 @@
+"""Static contract tests only; these do not execute PL/pgSQL against a server."""
+from pathlib import Path
+import re
+import tomllib
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / "supabase/tests/fixtures/synthetic_baseline.sql"
+OPS = ROOT / "supabase/migrations/20261202075100_minimal_authoritative_ops.sql"
+TEST_SQL = ROOT / "supabase/tests/local_integration.sql"
+
+
+class MinimalPersistenceScaffoldTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.base = BASE.read_text(encoding="utf-8")
+        cls.ops = OPS.read_text(encoding="utf-8")
+        cls.test_sql = TEST_SQL.read_text(encoding="utf-8")
+        cls.config = tomllib.loads((ROOT / "supabase/config.toml").read_text(encoding="utf-8"))
+
+    def test_isolated_local_config_and_no_secrets(self):
+        self.assertEqual(self.config["project_id"], "bloxfire-persistence-local")
+        self.assertEqual(self.config["db"]["major_version"], 17)
+        self.assertFalse(self.config["db"]["seed"]["enabled"])
+        text = (ROOT / "supabase/config.toml").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?i)(service_role|sb_secret_|sb_publishable_|postgresql://|https://[a-z0-9-]+\.supabase\.co)")
+
+    def test_baseline_is_minimal_and_synthetic(self):
+        self.assertIn("create table public.blox_game_state", self.base.lower())
+        self.assertNotIn("blox_profiles", self.base)
+        self.assertNotIn("ID DANTAS", self.base)
+        self.assertNotIn("00000001", self.base)
+        self.assertNotRegex(self.base, r"(?i)\binsert\s+into\b")
+        self.assertIn("LOCAL TEST FIXTURE ONLY", self.base)
+
+    def test_baseline_fixture_is_outside_cli_migrations(self):
+        self.assertTrue((ROOT / "supabase/tests/fixtures/synthetic_baseline.sql").exists())
+        self.assertFalse((ROOT / "supabase/migrations/20261202075000_local_synthetic_baseline.sql").exists())
+        self.assertIn("supabase/tests/fixtures/synthetic_baseline.sql", str(BASE))
+
+    def test_only_two_additional_structures_and_one_state_column(self):
+        tables = re.findall(r"(?i)create\s+table\s+public\.([a-z0-9_]+)", self.ops)
+        self.assertEqual(tables, ["blox_game_config", "blox_game_operations"])
+        self.assertRegex(self.ops, r"(?is)alter\s+table\s+public\.blox_game_state\s+add\s+column\s+pass_state")
+        self.assertNotRegex(self.ops, r"(?i)\b(create|drop)\s+table\s+public\.blox_game_state\b")
+        self.assertEqual(self.ops.lower().count("alter table public.blox_game_state"), 1)
+
+    def test_single_operations_table_has_idempotency_and_status(self):
+        self.assertIn("unique (account_uuid, request_id)", self.ops)
+        self.assertIn("request_payload jsonb", self.ops)
+        self.assertIn("status in ('pending', 'succeeded', 'rejected')", self.ops)
+        self.assertIn("for update", self.ops.lower())
+        self.assertIn("idempotency_key_reused_with_different_request", self.ops)
+
+    def test_all_write_rpcs_are_server_authoritative_and_authenticated_only(self):
+        for signature in (
+            "blox_purchase_v2(text,uuid)",
+            "blox_redeem_code_v2(text,uuid)",
+            "blox_claim_pass_reward_v2(text,uuid)",
+            "blox_spin_roulette_v2(text,uuid)",
+            "blox_save_my_equipment_v2(jsonb,uuid)",
+            "blox_my_pass_state_v2()",
+        ):
+            name = signature.split("(")[0]
+            self.assertRegex(self.ops, rf"(?is)create\s+function\s+public\.{name}\b.*?security\s+definer")
+            self.assertIn(f"revoke all on function public.{signature} from public,anon,authenticated", self.ops)
+            self.assertIn(f"grant execute on function public.{signature} to authenticated", self.ops)
+        self.assertGreaterEqual(self.ops.lower().count("auth.uid()"), 4)
+
+    def test_atomicity_and_server_owned_economy_primitives_exist(self):
+        self.assertIn("currency_balance", self.ops)
+        self.assertIn("change_currency", self.ops)
+        self.assertIn("apply_reward", self.ops)
+        self.assertIn("server_product_config", self.ops)
+        self.assertIn("gen_random_uuid()", self.ops)
+        self.assertIn("rejection sampling avoids modulo bias", self.ops.lower())
+        self.assertIn("duplicate_policy_not_configured", self.ops)
+
+    def test_api_roles_cannot_access_raw_game_or_config_tables(self):
+        self.assertIn("alter table public.blox_game_config enable row level security", self.ops.lower())
+        self.assertIn("alter table public.blox_game_operations enable row level security", self.ops.lower())
+        self.assertIn("revoke all on public.blox_game_config from public, anon, authenticated", self.ops.lower())
+        self.assertIn("revoke all on public.blox_game_operations from public, anon, authenticated", self.ops.lower())
+        self.assertIn("revoke all on public.blox_game_state from public, anon, authenticated", self.base.lower())
+
+    def test_no_live_prices_odds_or_real_game_data_in_fixture(self):
+        self.assertIn("example.test", self.test_sql)
+        self.assertIn("fixture_item", self.test_sql)
+        self.assertIn("987654", self.test_sql)
+        self.assertNotIn("ID DANTAS", self.test_sql)
+        self.assertNotIn("213000", self.test_sql)
+        self.assertNotIn("120000", self.test_sql)
+        self.assertIn("rollback;", self.test_sql.lower())
+
+    def test_dev_html_is_localized_and_adapter_is_linked(self):
+        dev = (ROOT / "dev/index.html").read_text(encoding="utf-8")
+        self.assertIn("http://127.0.0.1:54321", dev)
+        self.assertNotRegex(dev, r"(?i)https://[a-z0-9-]+\.supabase\.co")
+        self.assertIn('./dev-network-guard.js', dev)
+        self.assertIn('./local-config.js', dev)
+        self.assertIn('./persistence-v2.js', dev)
+        self.assertNotIn("LOCAL_ANON_KEY_NOT_CONFIGURED'", (ROOT / "dev/local-config.js").read_text(encoding="utf-8"))
+        import gzip
+        self.assertEqual((ROOT / "sources/workspace-original.html").read_bytes(), gzip.decompress((ROOT / "backups/workspace-original.html.gz").read_bytes()))
+        self.assertEqual((ROOT / "sources/published-main-original.html").read_bytes(), gzip.decompress((ROOT / "backups/published-main-original.html.gz").read_bytes()))
+        self.assertIn("umapksoqhtujbgrtbhmg.supabase.co", (ROOT / "sources/published-main-original.html").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

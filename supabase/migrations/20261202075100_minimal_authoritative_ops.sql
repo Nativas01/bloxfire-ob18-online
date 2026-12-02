@@ -132,7 +132,7 @@ as $$
 declare v_inv integer[]; v_ems text[]; v_items integer[] := '{}'; v_new_items integer[] := '{}';
         v_emotes text[] := '{}'; v_new_emotes text[] := '{}'; v_curr jsonb := '{}'::jsonb;
         v_x jsonb; v_id integer; v_emote text; v_currency text; v_amount bigint;
-        v_pass jsonb; v_pass_xp integer; v_pass_season_key text;
+        v_pass jsonb; v_pass_xp integer; v_pass_season_key text; v_out jsonb;
 begin
   if p_reward is null or jsonb_typeof(p_reward)<>'object'
      or exists (select 1 from jsonb_object_keys(p_reward) as t(key) where t.key not in ('items','emotes','currencies','pass')) then
@@ -189,7 +189,7 @@ begin
       end if;
       v_pass_season_key:=v_pass->>'season_key';
     end if;
-    if jsonb_object_length(v_pass)=0 then raise exception 'empty_reward_pass' using errcode='22023'; end if;
+    if (select count(*) from jsonb_object_keys(v_pass))=0 then raise exception 'empty_reward_pass' using errcode='22023'; end if;
   end if;
   select inventory,emote_inventory into v_inv,v_ems
     from public.blox_game_state where account_uuid=p_uid for update;
@@ -200,8 +200,9 @@ begin
   select coalesce(array_agg(x order by ord), '{}') into v_new_emotes
   from (select distinct on (u.x) u.x,u.ord from unnest(v_emotes) with ordinality u(x,ord)
         where not (u.x=any(coalesce(v_ems,'{}'::text[]))) order by u.x,u.ord) q;
-  return jsonb_build_object('items',to_jsonb(v_new_items),'emotes',to_jsonb(v_new_emotes),'currencies',v_curr,
-    'pass',coalesce(v_pass,'{}'::jsonb));
+  v_out:=jsonb_build_object('items',to_jsonb(v_new_items),'emotes',to_jsonb(v_new_emotes),'currencies',v_curr);
+  if v_pass is not null then v_out:=v_out||jsonb_build_object('pass',v_pass); end if;
+  return v_out;
 end;
 $$;
 
@@ -223,7 +224,7 @@ begin
     updated_at=now()
   where account_uuid=p_uid;
   v_pass_patch:=coalesce(v_missing->'pass','{}'::jsonb);
-  if jsonb_typeof(v_pass_patch)='object' and jsonb_object_length(v_pass_patch)>0 then
+  if jsonb_typeof(v_pass_patch)='object' and (select count(*) from jsonb_object_keys(v_pass_patch))>0 then
     select coalesce(pass_state,'{}'::jsonb) into v_pass_state from public.blox_game_state where account_uuid=p_uid for update;
     if v_pass_patch ? 'season_key' and v_pass_state ? 'season_key'
        and (v_pass_state->>'season_key') is distinct from (v_pass_patch->>'season_key') then
@@ -263,7 +264,7 @@ begin
   if not found then raise exception 'game_state_missing' using errcode='P0002'; end if;
   v_old := blox_private.start_operation(v_uid,p_request_id,'purchase',jsonb_build_object('product_key',p_product_key));
   if v_old is not null then return v_old; end if;
-  select config into v_shop from public.blox_game_config where config_key='shop' and is_active;
+  select config into v_shop from public.blox_game_config where config_key='v2:shop' and is_active;
   v_product := v_shop->'products'->p_product_key;
   if v_product is null then
     return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','product_unavailable'));
@@ -277,7 +278,7 @@ begin
   end if;
   v_cost:=(v_price->>'amount')::bigint;
   if v_reward ? 'pass' then
-    select config into v_pass_cfg from public.blox_game_config where config_key='pass' and is_active;
+    select config into v_pass_cfg from public.blox_game_config where config_key='v2:pass' and is_active;
     if v_pass_cfg is null or coalesce(v_pass_cfg->>'season_key','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
       return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','pass_season_not_configured'));
     end if;
@@ -310,8 +311,8 @@ begin
     return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','already_owned'));
   end if;
   if jsonb_array_length(v_missing->'items')=0 and jsonb_array_length(v_missing->'emotes')=0
-     and jsonb_object_length(v_missing->'currencies')=0
-     and jsonb_object_length(coalesce(v_missing->'pass','{}'::jsonb))=0 then
+     and (select count(*) from jsonb_object_keys(v_missing->'currencies'))=0
+     and (select count(*) from jsonb_object_keys(coalesce(v_missing->'pass','{}'::jsonb)))=0 then
     return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','already_owned'));
   end if;
   if blox_private.currency_balance(v_uid,v_currency)<v_cost then
@@ -343,7 +344,7 @@ begin
         and op.request_payload->>'code'=v_code) then
     return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','already_redeemed'));
   end if;
-  select config into v_cfg from public.blox_game_config where config_key='code:'||lower(v_code) and is_active for update;
+  select config into v_cfg from public.blox_game_config where config_key='v2:code:'||lower(v_code) and is_active for update;
   if v_cfg is null then
     return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','invalid_code'));
   end if;
@@ -355,12 +356,12 @@ begin
     return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','code_used'));
   end if;
   if jsonb_array_length(v_missing->'items')=0 and jsonb_array_length(v_missing->'emotes')=0
-     and jsonb_object_length(v_missing->'currencies')=0 and jsonb_object_length(v_missing->'pass')=0 then
+     and (select count(*) from jsonb_object_keys(v_missing->'currencies'))=0 and (select count(*) from jsonb_object_keys(v_missing->'pass'))=0 then
     return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','already_owned'));
   end if;
   v_result:=blox_private.apply_reward(v_uid,v_reward);
   update public.blox_game_config set config=jsonb_set(config,'{uses}',to_jsonb(v_used+1),true),updated_at=now()
-   where config_key='code:'||lower(v_code);
+   where config_key='v2:code:'||lower(v_code);
   return blox_private.finish_operation(v_uid,p_request_id,'succeeded',jsonb_build_object('ok',true,'code',v_code,'grant',v_result));
 end;
 $$;
@@ -379,7 +380,7 @@ begin
   if not found then raise exception 'game_state_missing' using errcode='P0002'; end if;
   v_old:=blox_private.start_operation(v_uid,p_request_id,'pass_claim',jsonb_build_object('reward_key',p_reward_key));
   if v_old is not null then return v_old; end if;
-  select config into v_cfg from public.blox_game_config where config_key='pass' and is_active;
+  select config into v_cfg from public.blox_game_config where config_key='v2:pass' and is_active;
   if v_cfg is null then return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','pass_not_configured')); end if;
   v_season_key:=v_cfg->>'season_key';
   if v_season_key !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
@@ -444,7 +445,7 @@ begin
   if not found then raise exception 'game_state_missing' using errcode='P0002'; end if;
   v_old:=blox_private.start_operation(v_uid,p_request_id,'roulette_spin',jsonb_build_object('roulette_key',p_roulette_key));
   if v_old is not null then return v_old; end if;
-  select config into v_cfg from public.blox_game_config where config_key='roulette:'||p_roulette_key and is_active;
+  select config into v_cfg from public.blox_game_config where config_key='v2:roulette:'||p_roulette_key and is_active;
   if v_cfg is null then return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','roulette_not_configured')); end if;
   v_currency:=v_cfg->>'cost_currency';
   if v_currency not in ('BLOXCOIN','BLOXDIMA','FICHAS','CUBEFRAG','MAGICCUBE')
@@ -461,6 +462,10 @@ begin
   ) then
     v_free:=true;
     v_cost:=0;
+  end if;
+  -- Paid draws remain disabled unless a separately reviewed V2 config explicitly enables them.
+  if not v_free and coalesce((v_cfg->>'paid_enabled')::boolean,false) is not true then
+    return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','paid_spins_disabled'));
   end if;
   v_rewards:=v_cfg->'rewards';
   if jsonb_typeof(v_rewards)<>'array' or jsonb_array_length(v_rewards)=0 then
@@ -530,7 +535,7 @@ begin
   if not found then raise exception 'game_state_missing' using errcode='P0002'; end if;
   v_old:=blox_private.start_operation(v_uid,p_request_id,'equipment_save',jsonb_build_object('equipped',p_equipped));
   if v_old is not null then return v_old; end if;
-  select config->'item_slots' into v_slots from public.blox_game_config where config_key='equipment' and is_active;
+  select config->'item_slots' into v_slots from public.blox_game_config where config_key='v2:equipment' and is_active;
   if jsonb_typeof(v_slots)<>'object' then
     return blox_private.finish_operation(v_uid,p_request_id,'rejected',jsonb_build_object('ok',false,'reason','equipment_catalog_not_configured'));
   end if;
