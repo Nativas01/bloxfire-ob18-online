@@ -6,7 +6,7 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="24"/>
+<meta name="mf-version" content="25"/>
 <meta content="BLOXFIRE OB18 · Open Beta · bandeirão fincado reto com pano animado; tag ajustada; clones dos bots sem pose/peças do emote." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.removeItem('mc_inv');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
@@ -2120,7 +2120,7 @@ const EQ0={0:99,1:DEFP(1),2:DEFP(2),3:DEFP(3),4:DEFP(4),5:98,6:DEFP(6)};
 let EQ=Object.assign({},EQ0);try{EQ=Object.assign({},EQ0,JSON.parse(localStorage.getItem('mc_eq')||'{}'))}catch(e){}
 /* Migração da Sakura: remove o antigo item separado de cabelo e deixa a cabeça inteira no slot MÁSCARA. */
 (()=>{let changed=false;if(+EQ[1]===111){EQ[1]=DEFP(1);changed=true}if(+EQ[3]===112){EQ[3]=DEFP(3);changed=true}if(changed)try{localStorage.setItem('mc_eq',JSON.stringify(EQ))}catch(e){}})();
-const V={cf:{slot:0,rar:0,q:'',sel:-1,eq:EQ},lj:{slot:0,rar:0,q:'',sel:-1}};
+const V={cf:{slot:0,rar:0,q:'',sel:-1,eq:EQ,other:false},lj:{slot:0,rar:0,q:'',sel:-1}};
 /* Migração idempotente: a cabeça Sakura inteira é uma peça só no slot MÁSCARA. */
 (()=>{let changed=false;const def={1:DEFP(1),2:DEFP(2),3:DEFP(3),4:DEFP(4),5:DEFP(5),6:DEFP(6)};
  const want={112:2,113:4,114:5};
@@ -2134,7 +2134,7 @@ const FIG=["..HH..",".HHHH.",".HHHH.","..HH..","BBBBBB","BBBBBB","BBBBBB","LL..L
 const fig=c=>ART(FIG,{H:'#c98a5a',B:c,L:shade(c,-.45)},64);
 const VPAGE=(P,id,title)=>`<div class="pg" id="${id}" style="display:none"><div class="pgs">
 <div class="ph" style="background:none"><div class="pht" style="left:auto;right:190px">${title}</div><button class="pgx" data-a="${P}x"><svg viewBox="0 0 70 64" width="70" height="64" stroke="#fff" stroke-width="6" fill="none"><path d="M6 4L64 60M64 4L6 60"/></svg></button></div>
-${CF_TB.map((t,i)=>`<button class="nlb cft${i?'':' sel'}" data-a="${i?(t[0]==='EMOTE'?P+'em':t[0]==='CUBO'?P+'cube':'soon'):P+'m'}" style="top:${120+i*108}px;${t[0]==='CUBO'&&P!=='lj'?'display:none;':''}"><span>${t[0]}${t[1]&&t[0]!=='EMOTE'?'<small>EM BREVE</small>':''}</span></button>`).join('')}
+${CF_TB.map((t,i)=>`<button class="nlb cft${i?'':' sel'}" data-a="${i?(t[0]==='EMOTE'?P+'em':t[0]==='CUBO'?P+'cube':t[0]==='OUTROS'&&P==='cf'?P+'other':'soon'):P+'m'}" style="top:${120+i*108}px;${t[0]==='CUBO'&&P!=='lj'?'display:none;':''}"><span>${t[0]}${t[1]&&t[0]!=='EMOTE'?'<small>EM BREVE</small>':''}</span></button>`).join('')}
 <div class="a cfp" style="left:340px;top:100px;width:160px;height:980px;background:rgba(20,20,30,.88)">${CF_SL.map((n,i)=>`<button class="cfs" data-a="${P}t:${i}" id="${P}s${i}" style="top:${10+i*136}px"><i></i>${n}<b id="${P}n${i}">0</b></button>`).join('')}</div>
 <div class="a cfp" style="left:500px;top:100px;width:690px;height:980px;background:rgba(20,20,30,.88)">
 <button class="cff" data-a="${P}r" id="${P}Rb" style="left:20px;width:316px"></button>
@@ -2391,9 +2391,10 @@ function say(m){T.textContent=m;T.classList.add('on');clearTimeout(tm);tm=setTim
 window.NLCF=0;
 const OWNS=id=>{const o=ITEM(id);return !!o&&!!(o.d||OWN.includes(id))};
 const cjOn=()=>{const it=ITEM(EQ[0]);return !!(it&&it.cj)};
-const vSrc=P=>P==='lj'?CAT.map(L=>L.filter(o=>!o.d&&!o.nos)):CAT.map(L=>L.filter(o=>(!(o.k&&o.id===DEFP(o.k)&&o.k!==5))&&(o.d||OWN.includes(o.id)||(o.k&&o.ps!=null&&OWNS(o.ps))||(window.__pv102&&o.id===102)||(window.__pvM&&o.id===109))));
+const vSrc=P=>P==='lj'?CAT.map(L=>L.filter(o=>!o.d&&!o.nos)):CAT.map(L=>L.filter(o=>o.id!==122&&(!(o.k&&o.id===DEFP(o.k)&&o.k!==5))&&(o.d||OWN.includes(o.id)||(o.k&&o.ps!=null&&OWNS(o.ps))||(window.__pv102&&o.id===102)||(window.__pvM&&o.id===109))));
 
 let LJ_CUBE=false;
+function otherPaint(P){P=P||'cf';if(P!=='cf')return;const S=V.cf,owned=OWN.includes(122),q=String(S.q||'').trim().toLowerCase(),show=owned&&(!S.rar||S.rar===3)&&(!q||'cubo mágico'.includes(q));const tabs=nl.querySelectorAll('#nlCf .cft');tabs.forEach(function(b){b.classList.toggle('sel',b.dataset.a==='cfother')});const sl=$('cfSl');if(sl)sl.style.display='none';const grid=$('cfGr'),dt=$('cfDt'),eq=$('cfEq');if(eq)eq.style.display='none';if(!grid)return;let h='';if(show){const selected=S.sel===122;h='<button class="cfc'+(selected?' on':'')+'" data-a="cfi:122" style="left:0;top:0;background:linear-gradient(160deg,#1b1326,#17151f)"><span class="a" style="left:8px;top:6px;right:8px;font-size:20px;line-height:1.1;text-align:left;white-space:normal">Cubo Mágico</span><span class="a" style="left:0;right:0;top:52px;display:flex;justify-content:center"><img src="'+CUBE_ICON+'" alt="Cubo Mágico" style="width:92px;height:92px;object-fit:contain"></span><span style="color:#bdb8cc;font-size:22px">NO COFRE</span><i class="a" style="left:0;right:0;bottom:0;height:8px;background:'+RC[3]+'"></i></button>'}else h='<div class="a tx" style="left:0;top:230px;width:610px;text-align:center;font-size:32px;color:#9b9aa8">'+(owned?'NENHUM ITEM ENCONTRADO':'NENHUM ITEM EM OUTROS')+'</div>';grid.innerHTML=h;if(dt)dt.innerHTML=S.sel===122&&owned&&show?'<span style="color:'+RC[3]+'">ÉPICO</span><br>Cubo Mágico<br><span style="font-size:22px;color:#b0aebb">ITEM DO INVENTÁRIO · DADOS DO SERVIDOR</span>':'';if(eq)eq.style.display='none';const rb=$('cfRb');if(rb)rb.textContent=CF_RAR[CF_RAR_ID.indexOf(S.rar)]+' v';const inp=$('cfQ');if(inp)inp.placeholder='Pesquisar outros';const dd=$('cfDd');if(dd)dd.querySelectorAll('button').forEach(function(b,i){b.classList.toggle('on',CF_RAR_ID[i]===S.rar)})}
 function cubePaint(){const g=$('ljGr'),d=$('ljDt'),b=$('ljEq'),f=Math.max(0,Math.floor(+HUD.CUBEFRAG||0)),c=Math.max(0,Math.floor(+HUD.MAGICCUBE||0)),sel=V.lj.sel===123?123:122;
  ['ljRb','ljQ','ljDd','ljSl'].forEach(id=>{const e=$(id);if(e)e.style.display='none'});CF_SL.forEach((_,i)=>{const e=$('ljs'+i);if(e)e.style.display='none'});
  nl.querySelectorAll('#nlLj .cft').forEach(x=>x.classList.toggle('sel',x.dataset.a==='ljcube'));
@@ -2403,7 +2404,7 @@ function cubePaint(){const g=$('ljGr'),d=$('ljDt'),b=$('ljEq'),f=Math.max(0,Math
  d.innerHTML=`<div style="color:#ffc107;font-size:36px">${sel===122?'CUBO MÁGICO':'AZUL ÁRTICO'}</div><div style="margin-top:26px;font-size:27px;line-height:1.5;color:#eee">${sel===122?'100 fragmentos de cubo':'Conjunto completo dividido em cabelo, máscara, peitoral e pernas'}</div><div style="margin-top:24px;font-size:25px;color:#bdb8cc">Fragmentos: ${f}/100<br>Cubos mágicos: ${c}</div><div style="margin-top:24px;font-size:22px;color:${owned?'#7dff9a':enough?'#fff':'#ff9a9a'}">${owned?'JÁ ESTÁ NO COFRE':enough?'PRONTO PARA TROCAR':'AINDA FALTA MATERIAL'}</div>`;
  b.style.display='';b.dataset.a='lje';b.textContent='TROCAR';b.classList.toggle('ok',enough&&!owned);V.lj.sel=sel;
 }
-function vPaint(P){if(V[P].em){emPaint(P);return}if(P==='lj'&&LJ_CUBE){cubePaint();return}if(P==='lj'){['ljRb','ljQ','ljDd'].forEach(id=>{const e=$(id);if(e)e.style.display='' });CF_SL.forEach((_,i)=>{const e=$('ljs'+i);if(e)e.style.display=''})}const S=V[P],src=vSrc(P),L=src[S.slot],q=S.q.trim().toLowerCase(),shop=P==='lj',D=+HUD.BLOXDIMA||0;
+function vPaint(P){if(V[P].other){otherPaint(P);return}if(V[P].em){emPaint(P);return}if(P==='lj'&&LJ_CUBE){cubePaint();return}if(P==='lj'){['ljRb','ljQ','ljDd'].forEach(id=>{const e=$(id);if(e)e.style.display='' });CF_SL.forEach((_,i)=>{const e=$('ljs'+i);if(e)e.style.display=''})}const S=V[P],src=vSrc(P),L=src[S.slot],q=S.q.trim().toLowerCase(),shop=P==='lj',D=+HUD.BLOXDIMA||0;
  const list=L.filter(o=>(!S.rar||o.r===S.rar)&&(!q||o.n.toLowerCase().includes(q))).sort((a,b)=>rarityRank(a.r)-rarityRank(b.r));
  const n=Math.max(12,Math.ceil(list.length/3)*3);let h='';
  for(let k=0;k<n;k++){const x=(k%3)*212,y=Math.floor(k/3)*212,o=list[k];
@@ -3367,7 +3368,7 @@ nl.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
  else if(a==='rank')pg('nlRk')
  else if(a==='golap'){try{mp.style.display='none'}catch(er){}window.__pv102=1;pg('nlCf');const S=V.cf;S.slot=4;S.rar=0;S.q='';try{$('cfQ').value=''}catch(er){}S.sel=102;vPaint('cf');say('PRÉVIA · GOLA ALTA PRETA')}
  else if(a==='camp'){try{mp.style.display='none'}catch(er){}window.__pvM=1;pg('nlCf');const S=V.cf;S.slot=4;S.rar=0;S.q='';try{$('cfQ').value=''}catch(er){}S.sel=109;vPaint('cf');say('PRÉVIA · CAMISA DO MESTRE')}
- else if(a==='cofre'){window.__pv102=0;window.__pvM=0;window.__pvEm=0;pg('nlCf')}
+ else if(a==='cofre'){window.__pv102=0;window.__pvM=0;window.__pvEm=0;V.cf.other=false;pg('nlCf')}
  else if(a==='emvp'){try{mp.style.display='none'}catch(er){}window.__pvEm=1;pg('nlCf');emMode(true,'cf');V.cf.emSel='slam';try{EMO.play('slam')}catch(er){}emPaint('cf');say('PRÉVIA · EMOTE DO DESAFIANTE')}
  else if(a==='loja')pg('nlLj')
  else if(a==='sorte'){pg('nlSr');try{srSync()}catch(e){}}
@@ -3381,8 +3382,8 @@ nl.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
  else if(a.startsWith('sri:'))srSel(a.slice(4))
  else if(a.startsWith('srt:'))srTab(a.slice(4))
  else if(a==='ljcube'){LJ_CUBE=true;V.lj.sel=122;cubePaint()}else if(a.startsWith('ljcubeitem:')){LJ_CUBE=true;V.lj.sel=+a.slice(11);cubePaint()}else if(a==='cfx'||a==='ljx'){LJ_CUBE=false;pg(null)}
- else if(a==='cfm'){emMode(false,'cf')}else if(a==='cfem'){emMode(true,'cf')}else if(a==='ljm'){emMode(false,'lj')}else if(a==='ljem'){emMode(true,'lj')}else if(a.startsWith('emp:')){const q=a.split(':');emPlay(q[2],q[1])}else if(a.startsWith('ems:')){emSlotTap(+a.slice(4))}
- else if(/^(cf|lj)t:/.test(a)){const P=a.slice(0,2);if(P==='lj')LJ_CUBE=false;const S=V[P];S.slot=+a.slice(4);S.sel=-1;S.q='';$(P+'Q').value='';vPaint(P)}
+ else if(a==='cfother'){V.cf.em=false;V.cf.other=true;V.cf.sel=-1;V.cf.rar=0;V.cf.q='';$('cfQ').value='';$('cfDd').style.display='none';otherPaint('cf')}else if(a==='cfm'){V.cf.other=false;emMode(false,'cf')}else if(a==='cfem'){V.cf.other=false;emMode(true,'cf')}else if(a==='ljm'){emMode(false,'lj')}else if(a==='ljem'){emMode(true,'lj')}else if(a.startsWith('emp:')){const q=a.split(':');emPlay(q[2],q[1])}else if(a.startsWith('ems:')){emSlotTap(+a.slice(4))}
+ else if(/^(cf|lj)t:/.test(a)){const P=a.slice(0,2);if(P==='lj')LJ_CUBE=false;if(P==='cf')V.cf.other=false;const S=V[P];S.slot=+a.slice(4);S.sel=-1;S.q='';$(P+'Q').value='';vPaint(P)}
  else if(/^(cf|lj)r$/.test(a)){const d=$(a.slice(0,2)+'Dd');d.style.display=d.style.display==='block'?'none':'block'}
  else if(/^(cf|lj)p:/.test(a)){const P=a.slice(0,2);if(P==='lj')LJ_CUBE=false;V[P].rar=CF_RAR_ID[+a.slice(4)]||0;V[P].sel=-1;$(P+'Dd').style.display='none';vPaint(P)}
  else if(/^(cf|lj)i:/.test(a)){const P=a.slice(0,2);V[P].sel=+a.slice(4);vPaint(P)}
