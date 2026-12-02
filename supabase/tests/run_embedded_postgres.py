@@ -95,6 +95,42 @@ def main() -> None:
             # Run the synthetic RPC/auth/atomicity/isolation/code/equipment/paid-spin-disabled suite.
             psql(pg, INTEGRATION.read_text(), 'local RPC integration suite')
             results.append('PASS local RPC integration suite: purchase, idempotency, insufficient funds, emotes/items, Pass rules, code limits, per-account auth/isolation, equipment ownership/slot checks, paid-spin block and free-once behavior')
+            # Exercise actual PostgreSQL role switching + SECURITY DEFINER grants, not just has_function_privilege().
+            psql(pg, """delete from public.blox_game_config where config_key in ('v2:shop','v2:equipment');
+ insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+ values('cccccccc-cccc-4ccc-8ccc-cccccccccccc','authenticated','authenticated','role-fixture@example.test','',now(),'{}','{}');
+ insert into public.blox_game_state(account_uuid,bloxcoin,bloxdima) values('cccccccc-cccc-4ccc-8ccc-cccccccccccc',25,0);
+ insert into public.blox_game_config(config_key,config,version,is_active) values
+ ('v2:shop','{\"products\":{\"role_fixture\":{\"price\":{\"currency\":\"BLOXCOIN\",\"amount\":7},\"reward\":{\"items\":[987670]},\"duplicate_policy\":\"grant_missing\"}}}'::jsonb,1,true),
+ ('v2:equipment','{\"item_slots\":{\"987670\":\"0\"}}'::jsonb,1,true);""", 'role-level RPC fixtures')
+            with psycopg.connect(uri) as conn:
+                with conn.cursor() as cur:
+                    cur.execute('set local role authenticated')
+                    cur.execute("select set_config('request.jwt.claim.sub','cccccccc-cccc-4ccc-8ccc-cccccccccccc',true)")
+                    cur.execute("select set_config('request.jwt.claims','{\"sub\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\",\"role\":\"authenticated\"}',true)")
+                    cur.execute("select public.blox_purchase_v2('role_fixture','60000000-0000-4000-8000-000000000001')")
+                    role_purchase=cur.fetchone()[0]
+                    if not role_purchase.get('ok'):
+                        raise AssertionError(f'authenticated-role RPC call failed: {role_purchase!r}')
+                    try:
+                        with conn.transaction():
+                            cur.execute('select * from public.blox_game_config')
+                    except psycopg.errors.InsufficientPrivilege:
+                        pass
+                    else:
+                        raise AssertionError('authenticated role accessed private config table directly')
+                conn.commit()
+            with psycopg.connect(uri) as conn:
+                with conn.cursor() as cur:
+                    cur.execute('set local role anon')
+                    try:
+                        with conn.transaction():
+                            cur.execute("select public.blox_purchase_v2('role_fixture','60000000-0000-4000-8000-000000000002')")
+                    except psycopg.errors.InsufficientPrivilege:
+                        pass
+                    else:
+                        raise AssertionError('anon role executed private purchase RPC')
+            results.append('PASS real PostgreSQL authenticated role executes scoped RPC, cannot read config table directly, and anon execution is denied')
             # Verify the rollback actually leaves non-V2 configuration alone.
             psql(pg, """insert into public.blox_game_config(config_key,config,version,is_active)
  values('v2:rollback_probe','{}'::jsonb,1,true),('legacy:rollback_probe','{\"marker\":\"keep\"}'::jsonb,1,true)

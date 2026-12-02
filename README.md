@@ -20,7 +20,7 @@ O trabalho local parte do `index.html` publicado em `main` no commit `b35994ea87
 ## Resultado atual
 
 - 30 testes Python estáticos passaram.
-- A migração e as RPCs também passaram no PostgreSQL 18.6 local descartável: preservação de estado preexistente sintético, compras, inventário/emotes, Passe, códigos, equipamento, idempotência, isolamento entre contas, autenticação por claims sintéticos, giro pago bloqueado e rollback somente V2.
+- A migração e as RPCs também passaram no PostgreSQL 18.6 local descartável: preservação de estado preexistente sintético, compras, inventário/emotes, Passe, códigos, equipamento, idempotência, isolamento entre contas, RPC executada sob o role `authenticated`, acesso direto à tabela privada e chamada de RPC negados, giro pago bloqueado e rollback somente V2.
 - A gramática externa dos SQLs passou no `pglast`.
 - Foram corrigidos problemas que só apareceram no runtime real: `jsonb_object_length` inexistente e objeto de Passe vazio rejeitando compra comum.
 - O stack completo do Supabase Local, GoTrue e OAuth não foi testado porque `supabase` e `docker` não estão instalados neste ambiente. O teste local usa PostgreSQL real com shim de `auth.uid()`; não equivale ao fluxo HTTP de autenticação do Supabase.

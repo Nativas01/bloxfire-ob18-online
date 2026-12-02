@@ -24,7 +24,7 @@ Resultado da suíte `supabase/tests/run_embedded_postgres.py`:
 - **Compra de emote e Passe:** concedeu emote, bloqueou compra de XP sem Passe Premium, comprou Premium com a configuração sintética e testou resgate repetido/recompensa já reivindicada.
 - **Códigos:** validou resgate idempotente, limite global sintético, prevenção de resgate repetido pela mesma conta e isolamento de conta.
 - **Equipamento:** aceitou item/emote possuído em slot válido; rejeitou item não possuído e slot incorreto.
-- **Identidade/autorização:** RPC sem `auth.uid()` foi recusada; a conta B não leu o XP da conta A nem usou saldo dela. Conferi também privilégios para `authenticated` e bloqueio para `anon`, e ausência de acesso direto às tabelas privadas.
+- **Identidade/autorização:** RPC sem `auth.uid()` foi recusada; a conta B não leu o XP da conta A nem usou saldo dela. Além das verificações de privilégios, executei uma chamada real com `SET ROLE authenticated`: a RPC de compra autorizada funcionou via `SECURITY DEFINER`, leitura direta de configuração privada falhou e `SET ROLE anon` não pôde executar a RPC.
 - **Sorteio pago:** foi recusado por padrão, sem consumir saldo nem entregar item; o teste também confirmou apenas o primeiro giro grátis e recusou a repetição paga.
 - **Rollback:** desativou a chave `v2:rollback_probe`, manteve ativa e intacta a configuração `legacy:rollback_probe` e não apagou dados.
 - O processo descartável foi parado e removido.
