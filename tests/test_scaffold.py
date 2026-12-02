@@ -23,7 +23,7 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertEqual(self.config["db"]["major_version"], 17)
         self.assertTrue(self.config["db"]["seed"]["enabled"])
         self.assertEqual(self.config["db"]["seed"]["sql_paths"], ["./seed.sql"])
-        self.assertTrue(self.config["auth"]["enable_signup"])
+        self.assertTrue(self.config["auth"]["email"]["enable_signup"])
         self.assertFalse(self.config["auth"]["email"]["enable_confirmations"])
         text = (ROOT / "supabase/config.toml").read_text(encoding="utf-8")
         self.assertNotRegex(text, r"(?i)(service_role|sb_secret_|sb_publishable_|postgresql://|https://[a-z0-9-]+\.supabase\.co)")
