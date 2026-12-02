@@ -118,6 +118,7 @@ try {
   // Verify the real email/password login path, not only the signup response.
   await page.evaluate(async () => { const r = await window.__BLOX_SUPABASE__.auth.signOut(); if (r.error) throw r.error; });
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.addScriptTag({ url: 'http://127.0.0.1:3000/dev/local-test-auth.js' });
   await page.locator('#bloxLocalTestAuth').waitFor({ state: 'attached', timeout: 15000 });
   await login('signin');
   const signedIn = await snapshot();
