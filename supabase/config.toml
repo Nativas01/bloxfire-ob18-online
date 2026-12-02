@@ -30,7 +30,7 @@ additional_redirect_urls = ["http://127.0.0.1:3000", "bloxfireonline://auth/call
 enabled = false
 
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = false
 
 [analytics]

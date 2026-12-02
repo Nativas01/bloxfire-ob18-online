@@ -94,6 +94,14 @@ python3 supabase/tests/run_embedded_postgres.py
 
 Isso valida PL/pgSQL/RPC, roles e cenário sintético num PostgreSQL isolado, mas **não** valida GoTrue, PostgREST, Realtime, OAuth ou WebView Android. O harness usa `crypt`/`gen_salt` determinísticos somente para permitir teste offline quando o pacote PG embutido não inclui `pgcrypto`; não é teste criptográfico. O Supabase Local deve usar a implementação real de `pgcrypto`. A validação final do alvo continua sendo Supabase Local completo e o APK real em aparelho.
 
+## Caminho curto para a execução web real
+
+Foi adicionado `.github/workflows/bloxfire-local-e2e.yml`, um fluxo automático para mudanças na branch de revisão e também manualmente executável em runner Ubuntu com Docker. Ele inicia somente um stack Supabase Local efêmero, aplica migrations/seed, executa as duas suites SQL, abre `dev/` em `127.0.0.1:3000` num Chromium real e testa GoTrue signup/login, perfil/BLOX ID, compras, idempotência, equipamento, código, Passe Sakura, giro grátis Angelical, recusa de giro pago e recuperação de sessão/estado após reload. A carteira de teste é creditada diretamente apenas para o Auth UID sintético recém-criado no banco efêmero. A captura do lobby é guardada por 7 dias como artefato, sem guardar segredo da stack. O workflow também encerra a stack ao final.
+
+No runner disponibilizado aqui, a CLI oficial 3.5.0 foi instalada e o perfil nativo experimental tentou iniciar sem Docker. A plataforma/glibc são compatíveis, porém o processo supervisor do stack tentou criar `/home/sb_1f68fa57800d4d94b6118ec1/.supabase`, que não existe nem é montável dentro deste sandbox; mudar `HOME` e `SUPABASE_HOME` não alterou o diretório interno do supervisor. O bloqueio é específico deste sandbox isolado, não do projeto. Por isso o workflow é o caminho mais curto: execute manualmente **BLOX FIRE — teste local web + Supabase** na branch de revisão, em runner Ubuntu hospedado com Docker.
+
+Este workflow executa navegador headless para provar o fluxo, mas não cria um endereço web público. Para abrir a página na máquina do usuário, clone a branch e use o Supabase Local nela; no computador, abra `http://127.0.0.1:3000`. Não exponha portas do stack Supabase à internet. A ferramenta de navegador da conversa atingiu a cota desta conta, então não foi possível abrir a página interativamente nesta sessão.
+
 ## Dependências externas para o APK
 
 1. Uma máquina de desenvolvimento com Docker (ou runtime compatível) e Supabase CLI; iniciar `supabase start` e `supabase db reset`, depois executar as suites acima e validar os endpoints Auth/PostgREST/Realtime.

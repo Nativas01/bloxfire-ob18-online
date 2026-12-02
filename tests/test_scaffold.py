@@ -24,7 +24,7 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertTrue(self.config["db"]["seed"]["enabled"])
         self.assertEqual(self.config["db"]["seed"]["sql_paths"], ["./seed.sql"])
         self.assertTrue(self.config["auth"]["enable_anonymous_sign_ins"])
-        self.assertTrue(self.config["auth"]["email"]["enable_signup"])
+        self.assertTrue(self.config["auth"]["email"]["enabled"])
         self.assertFalse(self.config["auth"]["email"]["enable_confirmations"])
         self.assertFalse(self.config["auth"]["external"]["google"]["enabled"])
         text = (ROOT / "supabase/config.toml").read_text(encoding="utf-8")
@@ -70,6 +70,18 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         for name in ("purchase_v2", "redeem_code_v2", "claim_pass_reward_v2", "spin_roulette_v2"):
             block = self.ops[self.ops.index(f"create function public.blox_{name}"):]
             self.assertIn("perform blox_private.require_permanent_account(v_uid)", block[:2500])
+
+    def test_web_runner_contains_browser_and_real_supabase_flows(self):
+        workflow = (ROOT / ".github/workflows/bloxfire-local-e2e.yml").read_text(encoding="utf-8")
+        browser = (ROOT / "supabase/tests/web_first_playable.mjs").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch", workflow)
+        self.assertIn("supabase stack start --runtime docker", workflow)
+        self.assertIn("supabase db reset", workflow)
+        self.assertIn("playwright install --with-deps chromium", workflow)
+        self.assertIn("supabase stack stop --no-backup", workflow)
+        for marker in ("signup", "signin", "blox_my_pass_state_v2", "blox_spin_roulette_v2", "paid_spins_disabled", "page.reload", "blox_my_operation_history_v2"):
+            self.assertIn(marker, browser)
+        self.assertNotIn("https://umapksoqhtujbgrtbhmg.supabase.co", workflow + browser)
 
     def test_first_playable_suite_covers_server_flows_with_synthetic_accounts(self):
         suite = (ROOT / "supabase/tests/first_playable_integration.sql").read_text(encoding="utf-8")
