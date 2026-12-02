@@ -6,8 +6,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="40"/>
-<meta content="BLOXFIRE OB18 · V40: original UV replacement, stable vault filters/scroll, account-scoped local loadout snapshot after server confirmation." name="mf-notes"/>
+<meta name="mf-version" content="41"/>
+<meta content="BLOXFIRE OB18 · V41: precise hair UVs preserve lower face/eyes/mask; original mask UV, scroll/rarity, account-scoped loadout." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.removeItem('mc_inv');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -2485,8 +2485,8 @@ function compose(c,cb){
    const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(bi,0,0);
    const S={},SP={};ent.forEach((e,i)=>{S[e[0]]=es[i+1].im;SP[e[0]]=e[1]});
    for(let q=1;q<=5;q++){if(q===3)continue;const im=S[q];if(!im)continue;const pk=im.width/64||1;   /* calçado sem troca volta ao do traje depois da calça */
-    if(q===1&&((SP[1]>=1&&SP[1]<=4)||SP[1]===124)){   /* Cabelo: UVs originais da cabeça Minecraft. Substitui o topo e a faixa de cabelo das quatro faces superiores; não copia pele/olhos abaixo de y=9. A camada externa inteira vem da PNG original, removendo resíduos da peça anterior. */
-     [[8,0,16,8],[0,8,32,2],[32,0,32,16]].forEach(r=>{g.clearRect(r[0]*k,r[1]*k,r[2]*k,r[3]*k);g.drawImage(im,r[0]*pk,r[1]*pk,r[2]*pk,r[3]*pk,r[0]*k,r[1]*k,r[2]*k,r[3]*k)});
+    if(q===1&&((SP[1]>=1&&SP[1]<=4)||SP[1]===124)){   /* Cabelo: substitui somente os UVs originais de cabelo/topo na cabeça base e na camada externa. Mantém intactos o lado inferior do atlas e toda a faixa inferior da cabeça (olhos, rosto e máscara). */
+     [[8,0,8,8],[0,8,32,2],[32,0,32,12]].forEach(r=>{g.clearRect(r[0]*k,r[1]*k,r[2]*k,r[3]*k);g.drawImage(im,r[0]*pk,r[1]*pk,r[2]*pk,r[3]*pk,r[0]*k,r[1]*k,r[2]*k,r[3]*k)});
      continue}
     if(q===1&&SP[1]===105){g.clearRect(32*k,0,32*k,16*k);g.drawImage(im,0,0,64*pk,16*pk,0,0,64*k,16*k);continue}   /* Cabelo Branco (105) */
     if(q===2&&SP[2]>=1&&SP[2]<=4){   /* Máscara mítica: copia somente a peça verdadeira no UV frontal da PNG original (x=8..15, y=13..14) para a face externa correspondente. y=12 (olhos) e lados/trás não recebem pixels inventados. */
