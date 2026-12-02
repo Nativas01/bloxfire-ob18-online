@@ -42,10 +42,10 @@ async function waitForAccount(label) {
 
 async function login(action) {
   const panel = page.locator('#bloxLocalTestAuth');
-  if (action === 'signin' && !(await panel.isVisible().catch(() => false))) {
+  if (action === 'signin') {
     // The original game may auto-resume a guest session on boot and hide the
-    // test helper after blox-auth-ready. Exercise the same Supabase password
-    // Auth API directly so the test still verifies account recovery, not UI state.
+    // test helper after blox-auth-ready. Exercise Supabase's own password Auth
+    // API directly so test correctness does not depend on overlay visibility.
     const result = await page.evaluate(async ({ email, password }) => {
       const c = window.__BLOX_SUPABASE_LOCAL__;
       if (!c || !c.auth) throw new Error('cliente Auth local ausente');
