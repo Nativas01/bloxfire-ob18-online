@@ -12,10 +12,13 @@ import psycopg
 import embedded_postgres
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = ROOT / 'supabase/tests/fixtures/synthetic_baseline.sql'
+BASELINE = ROOT / 'supabase/migrations/20261202075000_local_synthetic_baseline.sql'
+PROFILE_MIGRATION = ROOT / 'supabase/migrations/20261202075050_local_profile_rpcs.sql'
 MIGRATION = ROOT / 'supabase/migrations/20261202075100_minimal_authoritative_ops.sql'
-SEED = ROOT / 'supabase/config/seed_source_derived_candidate.sql'
+ROOM_MIGRATION = ROOT / 'supabase/migrations/20261202075200_local_room_system.sql'
+SEED = ROOT / 'supabase/seed.sql'
 INTEGRATION = ROOT / 'supabase/tests/local_integration.sql'
+FIRST_PLAYABLE = ROOT / 'supabase/tests/first_playable_integration.sql'
 ROLLBACK = ROOT / 'supabase/migrations/rollback_disable_v2.sql'
 
 BOOTSTRAP = r"""\set ON_ERROR_STOP on
@@ -23,11 +26,16 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin;
 create schema auth;
+create schema extensions;
+-- Test-only compatibility stubs for environments where embedded PostgreSQL ships no pgcrypto.
+-- No password room is exercised by this harness; Supabase Local must use real pgcrypto.
+create function extensions.gen_salt(text,integer) returns text language sql immutable as $$ select 'test-only-salt'::text $$;
+create function extensions.crypt(text,text) returns text language sql immutable as $$ select 'test-only-salt:' || md5($1) $$;
 create table auth.users(
  id uuid primary key, aud text, role text, email text unique, encrypted_password text,
  email_confirmed_at timestamptz, raw_app_meta_data jsonb not null default '{}'::jsonb,
- raw_user_meta_data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now(),
- updated_at timestamptz not null default now()
+ raw_user_meta_data jsonb not null default '{}'::jsonb, is_anonymous boolean not null default false,
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create function auth.uid() returns uuid language sql stable as $$
  select coalesce(
@@ -70,7 +78,9 @@ def main() -> None:
  values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','authenticated','authenticated','preexisting-fixture@example.test','',now(),'{}','{}');
  insert into public.blox_game_state(account_uuid,bloxcoin,bloxdima,fichas,cubefrag,magiccube,rank_points,rank_season,level,xp,inventory,equipped,emote_inventory)
  values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',321,654,7,8,9,123,3,12,34,array[11,22],'{"0":11}'::jsonb,array['old_emote']);""", 'pre-migration synthetic account')
-            psql(pg, MIGRATION.read_text(), 'V2 migration')
+            psql(pg, PROFILE_MIGRATION.read_text(), 'local profile RPC migration')
+            psql(pg, MIGRATION.read_text(), 'V2 economy/pass RPC migration')
+            psql(pg, ROOM_MIGRATION.read_text(), 'local room/matchmaking RPC migration')
             with psycopg.connect(uri) as conn:
                 with conn.cursor() as cur:
                     cur.execute("select bloxcoin,bloxdima,fichas,cubefrag,magiccube,rank_points,rank_season,level,xp,inventory,equipped,emote_inventory,pass_state from public.blox_game_state where account_uuid='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'")
@@ -80,21 +90,23 @@ def main() -> None:
                         raise AssertionError(f'Existing synthetic game data changed after migration: {row!r}')
             results.append('PASS migration preserves pre-existing balances, rank, level, inventory, equipment and emotes; only new pass_state defaults to empty')
             psql(pg, """insert into public.blox_game_config(config_key,config,version,is_active) values('shop','{\"legacy_marker\":\"keep\"}'::jsonb,3,true);""", 'pre-existing generic config fixture')
-            psql(pg, SEED.read_text(), 'inactive V2 candidate seed')
+            psql(pg, SEED.read_text(), 'local active synthetic V2 seed')
             with psycopg.connect(uri) as conn:
                 with conn.cursor() as cur:
                     cur.execute("select count(*) from public.blox_game_config where config_key like 'v2:%' and is_active")
                     active=cur.fetchone()[0]
                     cur.execute("select config, is_active from public.blox_game_config where config_key='shop'")
                     legacy=cur.fetchone()
-            if active!=0:
-                raise AssertionError(f'Candidate seed activated {active} V2 rows')
+            if active!=13:
+                raise AssertionError(f'Local seed expected 13 active source-derived V2 config rows, found {active}')
             if legacy != ({'legacy_marker':'keep'}, True):
                 raise AssertionError(f'Candidate seed modified existing generic shop key: {legacy!r}')
-            results.append('PASS source-derived seed inserts namespaced V2 config only, all inactive; existing generic shop config is unchanged')
-            # Run the synthetic RPC/auth/atomicity/isolation/code/equipment/paid-spin-disabled suite.
+            results.append('PASS local seed activates only 13 namespaced V2 source-derived configs; unrelated generic shop config remains unchanged; all roulette paid_enabled flags are false')
+            # Run the lower-level atomicity/auth suite and the full first-playable RPC scenario.
             psql(pg, INTEGRATION.read_text(), 'local RPC integration suite')
-            results.append('PASS local RPC integration suite: purchase, idempotency, insufficient funds, emotes/items, Pass rules, code limits, per-account auth/isolation, equipment ownership/slot checks, paid-spin block and free-once behavior')
+            results.append('PASS local RPC integration suite: profiles, purchase/idempotency, insufficient funds, Pass rules, code limits, auth/isolation, equipment ownership, paid-spin block and free-once behavior')
+            psql(pg, FIRST_PLAYABLE.read_text(), 'first playable synthetic scenario')
+            results.append('PASS first-playable scenario: synthetic profiles/guest restrictions, shop/code, Sakura premium/two skips/claim/equip, free Angel Royale/idempotency/paid denial, private-room privacy/start/finish, solo matchmaking retry and operation history')
             # Exercise actual PostgreSQL role switching + SECURITY DEFINER grants, not just has_function_privilege().
             psql(pg, """delete from public.blox_game_config where config_key in ('v2:shop','v2:equipment');
  insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)

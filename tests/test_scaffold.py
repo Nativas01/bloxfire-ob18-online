@@ -23,8 +23,10 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertEqual(self.config["db"]["major_version"], 17)
         self.assertTrue(self.config["db"]["seed"]["enabled"])
         self.assertEqual(self.config["db"]["seed"]["sql_paths"], ["./seed.sql"])
+        self.assertTrue(self.config["auth"]["enable_anonymous_sign_ins"])
         self.assertTrue(self.config["auth"]["email"]["enable_signup"])
         self.assertFalse(self.config["auth"]["email"]["enable_confirmations"])
+        self.assertFalse(self.config["auth"]["external"]["google"]["enabled"])
         text = (ROOT / "supabase/config.toml").read_text(encoding="utf-8")
         self.assertNotRegex(text, r"(?i)(service_role|sb_secret_|sb_publishable_|postgresql://|https://[a-z0-9-]+\.supabase\.co)")
 
@@ -50,14 +52,41 @@ class MinimalPersistenceScaffoldTests(unittest.TestCase):
         self.assertNotIn("c0196e46-d9c0-4905-ba1a-1ff19644b00e", profile_rpcs)
         self.assertIn("supabase/tests/fixtures/synthetic_baseline.sql", str(BASE))
 
-    def test_local_seed_has_free_angel_spin_and_no_paid_spin_enablement(self):
+    def test_local_seed_covers_v9_economy_with_every_paid_spin_disabled(self):
         seed = (ROOT / "supabase/seed.sql").read_text(encoding="utf-8")
         self.assertIn("LOCAL-ONLY", seed)
-        self.assertIn("v2:roulette:s", seed)
+        for key in ("v2:shop", "v2:pass", "v2:equipment", "v2:roulette:s", "v2:roulette:d", "v2:roulette:c", "v2:roulette:p"):
+            self.assertIn(key, seed)
+        for key in ("v2:code:fireblox100", "v2:code:firebloxcoin100", "v2:code:firebloxdima100", "v2:code:firebloxdima101", "v2:code:firebloxmulti11000dima5000coin", "v2:code:fireblox20dimaindiv"):
+            self.assertIn(key, seed)
         self.assertIn('"free_once":true', seed)
+        self.assertIn('"paid_enabled":false', seed)
         self.assertNotIn('"paid_enabled":true', seed)
-        self.assertIn("v2:pass", seed)
-        self.assertIn("v2:shop", seed)
+
+    def test_operation_history_and_guest_economy_are_server_guarded(self):
+        self.assertIn("create function public.blox_my_operation_history_v2(p_limit integer", self.ops)
+        self.assertIn("grant execute on function public.blox_my_operation_history_v2(integer) to authenticated", self.ops)
+        self.assertIn("require_permanent_account", self.ops)
+        for name in ("purchase_v2", "redeem_code_v2", "claim_pass_reward_v2", "spin_roulette_v2"):
+            block = self.ops[self.ops.index(f"create function public.blox_{name}"):]
+            self.assertIn("perform blox_private.require_permanent_account(v_uid)", block[:2500])
+
+    def test_first_playable_suite_covers_server_flows_with_synthetic_accounts(self):
+        suite = (ROOT / "supabase/tests/first_playable_integration.sql").read_text(encoding="utf-8")
+        self.assertIn("first-playable-a@example.test", suite)
+        self.assertIn("first-playable-guest@example.test", suite)
+        for marker in ("blox_purchase_v2('item_1'", "blox_redeem_code_v2", "blox_claim_pass_reward_v2('p_100'", "blox_save_my_equipment_v2", "blox_spin_roulette_v2('s'", "blox_my_operation_history_v2", "blox_create_room_v2", "blox_start_room_v2"):
+            self.assertIn(marker, suite)
+        self.assertIn("rollback;", suite.lower())
+
+    def test_room_system_is_scoped_and_does_not_settle_untrusted_matches(self):
+        room = (ROOT / "supabase/migrations/20261202075200_local_room_system.sql").read_text(encoding="utf-8")
+        for name in ("blox_room_state_v2", "blox_list_rooms_v2", "blox_create_room_v2", "blox_join_room_v2", "blox_room_ready_v2", "blox_room_move_v2", "blox_start_room_v2", "blox_leave_room_v2", "blox_queue_solo_v2", "blox_cancel_queue_solo_v2", "blox_finish_room_v2"):
+            self.assertIn(f"function public.{name}", room)
+        self.assertIn("does not attest combat outcomes", room)
+        self.assertIn("'sp',case when v_room.password_hash is not null and not v_is_member then '{}'::jsonb else v_specs end", room)
+        self.assertIn("'go',case when v_room.password_hash is not null and not v_is_member then null else v_room.game_start end", room)
+        self.assertNotRegex(room, r"(?i)\b(update\s+public\.blox_game_state|bloxcoin\s*=|rank_points\s*=)")
 
     def test_only_two_additional_structures_and_one_state_column(self):
         tables = re.findall(r"(?i)create\s+table\s+public\.([a-z0-9_]+)", self.ops)

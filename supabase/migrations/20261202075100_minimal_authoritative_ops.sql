@@ -40,6 +40,19 @@ revoke all on sequence public.blox_game_operations_operation_id_seq from public,
 create schema blox_private;
 revoke all on schema blox_private from public, anon, authenticated;
 
+create function blox_private.require_permanent_account(p_uid uuid)
+returns void language plpgsql security definer
+set search_path = pg_catalog, auth, blox_private
+as $$
+declare v_anonymous boolean;
+begin
+  if p_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  select coalesce(is_anonymous,false) into v_anonymous from auth.users where id=p_uid;
+  if not found then raise exception 'authentication_required' using errcode='28000'; end if;
+  if v_anonymous then raise exception 'permanent_account_required' using errcode='42501'; end if;
+end;
+$$;
+
 create function blox_private.start_operation(
   p_uid uuid, p_request_id uuid, p_kind text, p_payload jsonb
 ) returns jsonb
@@ -259,6 +272,7 @@ declare v_uid uuid:=auth.uid(); v_old jsonb; v_state public.blox_game_state%rowt
         v_currency text; v_cost bigint; v_policy text; v_result jsonb; v_duplicate boolean; v_pass_season_key text;
 begin
   if v_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  perform blox_private.require_permanent_account(v_uid);
   if p_product_key is null or p_product_key !~ '^[a-z0-9][a-z0-9_.-]{0,63}$' then raise exception 'invalid_product_key' using errcode='22023'; end if;
   select * into v_state from public.blox_game_state where account_uuid=v_uid for update;
   if not found then raise exception 'game_state_missing' using errcode='P0002'; end if;
@@ -333,6 +347,7 @@ declare v_uid uuid:=auth.uid(); v_code text; v_old jsonb; v_state public.blox_ga
         v_max bigint; v_used bigint;
 begin
   if v_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  perform blox_private.require_permanent_account(v_uid);
   v_code:=upper(regexp_replace(coalesce(p_code,''),'[^A-Za-z0-9]','','g'));
   if length(v_code)<4 or length(v_code)>32 then raise exception 'invalid_code_format' using errcode='22023'; end if;
   select * into v_state from public.blox_game_state where account_uuid=v_uid for update;
@@ -375,6 +390,7 @@ declare v_uid uuid:=auth.uid(); v_old jsonb; v_state public.blox_game_state%rowt
         v_grant jsonb; v_missing jsonb; v_duplicate boolean;
 begin
   if v_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  perform blox_private.require_permanent_account(v_uid);
   if p_reward_key is null or p_reward_key !~ '^[a-zA-Z0-9_.:-]{1,100}$' then raise exception 'invalid_reward_key' using errcode='22023'; end if;
   select * into v_state from public.blox_game_state where account_uuid=v_uid for update;
   if not found then raise exception 'game_state_missing' using errcode='P0002'; end if;
@@ -440,6 +456,7 @@ declare v_uid uuid:=auth.uid(); v_old jsonb; v_state public.blox_game_state%rowt
         v_key text; v_weight integer; v_duplicate boolean:=false; v_free_once boolean:=false; v_free boolean:=false;
 begin
   if v_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  perform blox_private.require_permanent_account(v_uid);
   if p_roulette_key is null or p_roulette_key !~ '^[a-z0-9][a-z0-9_.-]{0,63}$' then raise exception 'invalid_roulette_key' using errcode='22023'; end if;
   select * into v_state from public.blox_game_state where account_uuid=v_uid for update;
   if not found then raise exception 'game_state_missing' using errcode='P0002'; end if;
@@ -585,8 +602,30 @@ begin
 end;
 $$;
 
+create function public.blox_my_operation_history_v2(p_limit integer default 50)
+returns jsonb language plpgsql stable security definer
+set search_path = pg_catalog, public, auth
+as $$
+declare v_uid uuid:=auth.uid(); v_history jsonb;
+begin
+  if v_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
+  if p_limit is null or p_limit<1 or p_limit>100 then raise exception 'invalid_history_limit' using errcode='22023'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'request_id',request_id,'kind',operation_kind,'payload',request_payload,
+      'status',status,'result',result,'created_at',created_at
+    ) order by created_at desc,operation_id desc),'[]'::jsonb)
+    into v_history from (
+      select operation_id,request_id,operation_kind,request_payload,status,result,created_at
+      from public.blox_game_operations where account_uuid=v_uid
+      order by created_at desc,operation_id desc limit p_limit
+    ) q;
+  return v_history;
+end;
+$$;
+
 -- No API can read/write configuration or receipts directly. Only authenticated users
 -- can call the account-scoped RPCs; anon receives no execution rights.
+revoke all on function blox_private.require_permanent_account(uuid) from public,anon,authenticated;
 revoke all on function blox_private.start_operation(uuid,uuid,text,jsonb) from public,anon,authenticated;
 revoke all on function blox_private.finish_operation(uuid,uuid,text,jsonb) from public,anon,authenticated;
 revoke all on function blox_private.currency_balance(uuid,text) from public,anon,authenticated;
@@ -599,7 +638,9 @@ revoke all on function public.blox_claim_pass_reward_v2(text,uuid) from public,a
 revoke all on function public.blox_spin_roulette_v2(text,uuid) from public,anon,authenticated;
 revoke all on function public.blox_save_my_equipment_v2(jsonb,uuid) from public,anon,authenticated;
 revoke all on function public.blox_my_pass_state_v2() from public,anon,authenticated;
+revoke all on function public.blox_my_operation_history_v2(integer) from public,anon,authenticated;
 grant execute on function public.blox_my_pass_state_v2() to authenticated;
+grant execute on function public.blox_my_operation_history_v2(integer) to authenticated;
 grant execute on function public.blox_purchase_v2(text,uuid) to authenticated;
 grant execute on function public.blox_redeem_code_v2(text,uuid) to authenticated;
 grant execute on function public.blox_claim_pass_reward_v2(text,uuid) to authenticated;

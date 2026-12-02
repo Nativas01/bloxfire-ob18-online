@@ -41,7 +41,7 @@ class DevelopmentSafetyTests(unittest.TestCase):
             patch = Path(tmp) / 'original.patch'
             subprocess.run(['python3', str(ROOT / 'tools/build_original_patch.py'), str(source), '--out', str(patch)], check=True, capture_output=True, text=True)
             text = patch.read_text(encoding='utf-8')
-            for marker in ('blox_purchase_v2', 'blox_redeem_code_v2', 'blox_claim_pass_reward_v2', 'blox_spin_roulette_v2', 'blox_save_my_equipment_v2', 'RECOMPENSAS DE PARTIDA AGUARDAM VALIDAÇÃO DO SERVIDOR', 'PROGRESSO DO PASSE AGUARDA VALIDAÇÃO PELO SERVIDOR', 'serverPending:true', 'bpState().p.includes(100)', 'window.__BLOX_PASS_READY!==true', 'PROGRESSO LOCAL DO PASSE PRESERVADO', 'window.__BLOX_PASS_SYNCED_LOCAL', 'NÃO FOI SOBRESCRITO', 'blox_my_pass_state_v2'):
+            for marker in ('blox_purchase_v2', 'blox_redeem_code_v2', 'blox_claim_pass_reward_v2', 'blox_spin_roulette_v2', 'blox_save_my_equipment_v2', 'blox_my_operation_history_v2', 'RECOMPENSAS DE PARTIDA AGUARDAM VALIDAÇÃO DO SERVIDOR', 'PROGRESSO DO PASSE AGUARDA VALIDAÇÃO PELO SERVIDOR', 'serverPending:true', 'bpState().p.includes(100)', 'window.__BLOX_PASS_READY!==true', 'PROGRESSO LOCAL DO PASSE PRESERVADO', 'window.__BLOX_PASS_SYNCED_LOCAL', 'NÃO FOI SOBRESCRITO', 'blox_my_pass_state_v2'):
                 self.assertIn(marker, text)
         self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), before)
 
@@ -87,6 +87,7 @@ class DevelopmentSafetyTests(unittest.TestCase):
         self.assertNotIn("__BLOX_SUPABASE__", self.adapter)
         self.assertIn("['localhost', '127.0.0.1', '[::1]', '::1']", self.adapter)
         self.assertIn("user.is_anonymous", self.adapter)
+        self.assertIn("blox_my_operation_history_v2", self.adapter)
 
     def test_rpc_contracts_do_not_accept_identity_prices_or_prizes(self):
         for rpc in ('blox_purchase_v2', 'blox_claim_pass_reward_v2', 'blox_spin_roulette_v2', 'blox_save_my_equipment_v2'):

@@ -182,6 +182,8 @@ begin
   if has_function_privilege('anon','public.blox_spin_roulette_v2(text,uuid)','EXECUTE') then raise exception 'anon can execute roulette RPC'; end if;
   if has_function_privilege('anon','public.blox_save_my_equipment_v2(jsonb,uuid)','EXECUTE') then raise exception 'anon can execute equipment RPC'; end if;
   if not has_function_privilege('authenticated','public.blox_my_pass_state_v2()','EXECUTE') then raise exception 'authenticated Pass state RPC missing'; end if;
+  if not has_function_privilege('authenticated','public.blox_my_operation_history_v2(integer)','EXECUTE') then raise exception 'authenticated operation history RPC missing'; end if;
+  if has_function_privilege('anon','public.blox_my_operation_history_v2(integer)','EXECUTE') then raise exception 'anon can read operation history'; end if;
   if has_function_privilege('anon','public.blox_my_pass_state_v2()','EXECUTE') then raise exception 'anon can read Pass state RPC'; end if;
 
   -- Operation receipts are unique and complete (no committed pending operations).

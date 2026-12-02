@@ -67,3 +67,38 @@ O HTML de desenvolvimento usa `127.0.0.1` por padrão, que no celular apontaria 
 2. Executar migrations, seed e suite SQL em PostgreSQL 17 via Supabase Local.
 3. Fazer Auth sintético real, verificar RPCs via HTTP/PostgREST, carregar lobby, fechar/abrir, confirmar sessão/UID/perfil/saldos e tráfego exclusivamente local.
 4. Localizar projeto Android, definir endereço LAN do servidor, testar no aparelho; só depois avaliar autorização específica para gerar APK.
+
+## Escopo já ligado à cópia local
+
+- **Conta/identidade:** e-mail/senha sintéticos pelo GoTrue local; o fluxo de convidado já existente fica ligado a Auth anônimo. GoTrue persiste sessão no cliente. O perfil e o estado são isolados por `auth.uid()` e recarregados antes de liberar o lobby.
+- **Convidado:** pode criar/recuperar perfil temporário e abrir o lobby. A conta anônima perde acesso ao sair/apagar dados/trocar aparelho por definição do Supabase. Compras, códigos, Passe e giros ficam bloqueados no servidor até vincular uma identidade permanente; o cliente não é a única barreira. O fluxo existente de `linkIdentity({provider:'google'})` preserva o mesmo UID se o vínculo for completado.
+- **Google:** o cliente mantém OAuth/PKCE e o callback Android existentes. O provedor local está deliberadamente `enabled=false`: faltam OAuth Client ID e Client Secret próprios para ambiente de teste, e não devem ser usados os do projeto hospedado. O teste inicial funciona com conta sintética por e-mail/senha ou convidado; ativar Google requer cadastrar um cliente OAuth de teste para o endereço/callback local e inserir os segredos apenas em arquivo `.env`/variáveis não versionadas.
+- **Perfil/estado:** `blox_register_me`, `blox_lookup_player`, `blox_set_my_display_name` e `blox_my_game_state` são implementações locais novas, com RLS/execução autenticada e IDs únicos. Nome inicial aceita 3–18, a tela existente de renomear segue limitando a 12. Saldos, patente, nível, XP, inventário, emotes e equipamento retornam do estado server-side. Não importamos XP do navegador.
+- **Economia/inventário:** loja e emotes usam `blox_purchase_v2`; cada operação é atômica e idempotente, valida saldo e entrega de acordo com configuração server-side. Equipamentos usam `blox_save_my_equipment_v2` e verificam posse/slot. `blox_my_operation_history_v2` lista somente o histórico da própria conta; o helper de desenvolvimento expõe `window.__bloxPersistenceV2.history(limit)`.
+- **Códigos:** os seis códigos estáticos presentes no cliente V9 têm config local source-derived e `blox_redeem_code_v2` controla tentativas/uso no servidor. Os códigos dinâmicos guardados no Firebase não são migrados sem lista/contrato confiável e autorização. Histórico anterior local não é importado.
+- **Roletas:** pools `s`, `d`, `c` e `p` vêm do catálogo V9. `s` e `d` permitem o giro grátis definido no V9; todas têm `paid_enabled=false`. Prêmio e compensação são aplicados em transação server-side; a animação cliente só apresenta `reward_key` do servidor. O bônus de probabilidade Firebase não é copiado nem mostrado.
+- **Passe Sakura:** premium, lotes de 50 níveis, reclamações individuais/coletivas e Sakura nível 100 usam RPC/config server-side e recibos idempotentes. Compra e recompensa dependem da config local aprovada derivada da fonte; XP de partidas continua bloqueado porque o cliente/broadcast não atesta resultados. A suíte testa `p_100`, inventário, equip e resgate repetido.
+- **Salas/matchmaking:** nova migration local implementa as RPCs V2 de criar/listar/entrar/sair, readiness, mover slot, iniciar, fila solo e finish; tabelas/filas são privadas e acessadas pelas RPCs com usuário autenticado. Realtime privado recebe policy por membro quando a instalação local expõe `realtime.messages`.
+- **Limite de combate:** a V9 troca estado de partida por broadcasts entre clientes; não há árbitro de servidor nem atestado confiável. As salas online e matchmaking podem coordenar participantes, mas vitória/derrota, patente, recompensas de partida e XP de conta/Passe não podem ser registrados como verdadeiros. O backend não cria RPC de settle que aceite `win` enviado pelo cliente.
+
+## Bateria sintética automatizada
+
+`supabase/tests/first_playable_integration.sql` é uma transação rollback-only com duas contas permanentes sintéticas e uma conta convidada sintética. Testa isolamento de Auth/estado, bloqueio de recompensas para convidados, compra de item, código, Passe Premium, dois skips, claim Sakura, equip, giro grátis Angelical/idempotência/recusa do giro pago, histórico, criação/entrada/início/finalização de sala e matchmaking solo entre dois perfis. A carteira de 2.000 diamantes/1.000 moedas é atribuída por `UPDATE` dentro da própria fixture SQL e desaparece no `ROLLBACK`; não existe crédito de teste no produto.
+
+Execute também o harness com PostgreSQL descartável (requer Python, `embedded-postgres`, psycopg e binário PG; não é substituto de Supabase Local):
+
+```sh
+python3 -m pip install --user -r supabase/tests/requirements-local.txt
+python3 supabase/tests/run_embedded_postgres.py
+```
+
+Isso valida PL/pgSQL/RPC, roles e cenário sintético num PostgreSQL isolado, mas **não** valida GoTrue, PostgREST, Realtime, OAuth ou WebView Android. O harness usa `crypt`/`gen_salt` determinísticos somente para permitir teste offline quando o pacote PG embutido não inclui `pgcrypto`; não é teste criptográfico. O Supabase Local deve usar a implementação real de `pgcrypto`. A validação final do alvo continua sendo Supabase Local completo e o APK real em aparelho.
+
+## Dependências externas para o APK
+
+1. Uma máquina de desenvolvimento com Docker (ou runtime compatível) e Supabase CLI; iniciar `supabase start` e `supabase db reset`, depois executar as suites acima e validar os endpoints Auth/PostgREST/Realtime.
+2. Para Google no ambiente local: OAuth Client ID/Secret de teste e callback do Auth local autorizados. Deixar provedor desligado até os valores serem aplicados fora do Git.
+3. Projeto Android Gradle/Manifest e bridge `AndroidApp.openGoogleAuth`; não estão presentes no repositório/branch. Sem isso não há como produzir ou testar um APK nesta etapa.
+4. IP privado do computador que rodará o stack, livre acesso só na rede de teste, e configuração de URL da cópia em `dev/local-config.js`. Para WebView em HTTP, a política Android de cleartext e o callback deep-link precisam ser verificados no projeto Android existente antes de qualquer build.
+5. Não é permitido premiar match ainda: falta árbitro autoritativo/atestado de combate. Continuam desligados XP de partida, promoção de patente e prêmios de vitória.
+6. O APK encontrado no Drive (`BLOXFIRE-OB18-V9-TEST-PARALLEL.apk`, modificado em 2026-12-01) contém um `assets/www/index.html` com hash distinto do arquivo de desenvolvimento, URL Supabase hospedada e sem `__BLOX_SUPABASE_LOCAL__`/handlers V2 locais. Ele não serve como APK de teste local. No Drive não apareceu projeto Gradle, `AndroidManifest.xml`-fonte ou `gradlew`; é necessário obter os fontes do wrapper Android. APK foi inspecionado somente em leitura e não modificado.
