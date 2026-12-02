@@ -102,7 +102,8 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 declare v_uid uuid:=auth.uid(); v_g public.blox_guilds%rowtype; v_role text; v_count integer; v_members jsonb;
 begin
  if v_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
- select g.*,m.member_role into v_g,v_role from public.blox_guild_members m join public.blox_guilds g using(guild_id) where m.account_uuid=v_uid;
+ select g.* into v_g from public.blox_guild_members m join public.blox_guilds g using(guild_id) where m.account_uuid=v_uid;
+ select m.member_role into v_role from public.blox_guild_members m where m.account_uuid=v_uid;
  if v_g.guild_id is null then return null; end if;
  select count(*)::integer into v_count from public.blox_guild_members where guild_id=v_g.guild_id;
  select coalesce(jsonb_agg(jsonb_build_object('id',p.blox_id,'n',p.display_name,'role',m.member_role,'t',extract(epoch from m.joined_at)*1000) order by (m.member_role='leader') desc,m.joined_at),'[]'::jsonb)
@@ -231,3 +232,19 @@ grant execute on function public.blox_guild_respond_v1(text,text,boolean) to aut
 grant execute on function public.blox_leave_guild_v1() to authenticated;
 grant execute on function public.blox_chat_send_v1(text,text,text) to authenticated;
 grant execute on function public.blox_chat_list_v1(text,text,integer) to authenticated;
+
+create or replace function public.blox_my_guild_requests_v1()
+returns jsonb language plpgsql stable security definer set search_path = '' as $function$
+declare v_uid uuid:=auth.uid(); v_result jsonb;
+begin
+ if v_uid is null then raise exception 'authentication_required' using errcode='28000'; end if;
+ select coalesce(jsonb_agg(jsonb_build_object('guild_id',r.guild_id,'created_at',r.created_at) order by r.created_at),'[]'::jsonb)
+ into v_result from public.blox_guild_join_requests r where r.account_uuid=v_uid;
+ return v_result;
+end;
+$function$;
+revoke all on function public.blox_my_guild_requests_v1() from public,anon;
+grant execute on function public.blox_my_guild_requests_v1() to authenticated;
+
+-- One-time test code: inserted once only; reapplying migration never resets its usage counter.
+insert into public.blox_game_config(config_key,config,version,is_active) values ('v2:code:bloxtest42q9','{"uses":0,"max_uses":1,"reward":{"currencies":{"BLOXCOIN":1}}}'::jsonb,1,true) on conflict(config_key) do nothing;
