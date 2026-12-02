@@ -6,8 +6,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="29"/>
-<meta content="BLOXFIRE OB18 · V29: rosto sem cosméticos falsos; cabelo e máscara separados; rolagem do Cofre estável; skins de jogadores sincronizadas por Realtime; resgates passam pelo Supabase." name="mf-notes"/>
+<meta name="mf-version" content="30"/>
+<meta content="BLOXFIRE OB18 · V30: perfis públicos vindos do Supabase; bandeirão de emote replica na partida; skins/rolagem V29 preservadas." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.removeItem('mc_inv');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -1855,11 +1855,14 @@ function __bloxFlagPlant(r){try{
  const ident=window.__killFeedIdentity?window.__killFeedIdentity():{n:(localStorage.getItem('mc_nome')||'JOGADOR').trim(),id:''};
  const tag=document.createElement('div');tag.className='blox-flag-owner';tag.style.cssText='position:fixed;left:-9999px;top:-9999px;z-index:64;display:inline-flex;align-items:center;gap:.38em;padding:.28em .55em;background:rgba(12,14,19,.82);border-left:2px solid rgba(225,230,238,.82);box-sizing:border-box;color:#fff;font:700 clamp(10px,1.9vmin,18px)/1.15 MFPix,Silkscreen,"Arial Black",sans-serif;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000;white-space:nowrap;pointer-events:none;transform:translate(-50%,-100%);user-select:none;-webkit-user-select:none';
  tag.innerHTML=__bloxFlagBadge(ident.id)+__bloxFlagEscape(ident.n||'JOGADOR');document.body.appendChild(tag);
- __bloxFlagPlaced={group:fixed,tag,anchor,mb,mk,MB,PK};__bloxFlagTagTick();return true
+ __bloxFlagPlaced={group:fixed,tag,anchor,mb,mk,MB,PK};try{if(window.__netSend)window.__netSend({k:'fp',m:Array.from(fixed.matrix.elements)})}catch(e){}__bloxFlagTagTick();return true
  }catch(e){console.warn('Bandeirão fixo',e);return false}}
 function __bloxFlagWindTick(){const q=__bloxFlagPlaced;if(!q||!q.mk)return;try{const T=THREE,E=new T.Euler(),Q=new T.Quaternion(),t=performance.now()/1000,ang=Math.sin(t*2*Math.PI/.64)*5,MK=q.MB.clone().multiply(bone(T,E,Q,q.PK,[0,ang,0],[0,0,0],true));q.mk.matrix.copy(MK);q.mk.matrixWorldNeedsUpdate=true;q.group.updateMatrixWorld(true)}catch(e){}}
 function __bloxFlagTagTick(){const q=__bloxFlagPlaced;if(!q)return;if(window.__gst!=='game'){__bloxFlagClear();return}__bloxFlagWindTick();try{const p=q.anchor.clone().project(cam),ok=p.z>-1&&p.z<1&&Math.abs(p.x)<1.2&&Math.abs(p.y)<1.2;q.tag.style.display=ok?'inline-flex':'none';if(ok){q.tag.style.left=((p.x*.5+.5)*innerWidth)+'px';q.tag.style.top=((-p.y*.5+.5)*innerHeight)+'px'}}catch(e){}}
 window.__bloxFlagClear=__bloxFlagClear;
+const __bloxRemoteFlags=Object.create(null);
+window.__bloxFlagClearRemotes=function(){try{Object.keys(__bloxRemoteFlags).forEach(function(k){const o=__bloxRemoteFlags[k];if(o&&o.parent)o.parent.remove(o);delete __bloxRemoteFlags[k]})}catch(e){}};
+window.__bloxFlagReplica=function(F,payload,from){try{if(!F||!F.body||!Array.isArray(payload&&payload.m)||payload.m.length!==16)return false;const key=String(from||F.pid||'remote');const prev=__bloxRemoteFlags[key];if(prev&&prev.parent)prev.parent.remove(prev);let src=F.body.getObjectByName('emo_flag');if(!src&&window.EMO){try{EMO.on(F.body,'flag');EMO.step(F.body);src=F.body.getObjectByName('emo_flag')}catch(e){}}if(!src)return false;const fixed=src.clone(true);fixed.visible=true;fixed.matrixAutoUpdate=false;fixed.matrix.fromArray(payload.m);fixed.matrixWorld.copy(fixed.matrix);fixed.matrixWorldNeedsUpdate=true;fixed.traverse(function(o){o.visible=true;o.frustumCulled=false;o.renderOrder=6});scene.add(fixed);fixed.updateMatrixWorld(true);__bloxRemoteFlags[key]=fixed;return true}catch(e){console.warn('Réplica do bandeirão',e);return false}};
 const Z3=[0,0,0];
 /* keyframes lineares (igual ao Bedrock sem catmull-rom); antes do 1º / depois do último mantém o valor */
 function val(a,t,w){if(!a||!a.length)return Z3;
@@ -1972,7 +1975,7 @@ EMO.gtick=function(busy){__bloxFlagTagTick();const r=rigOf(player);if(!r)return;
  if(r.id){if(busy&&performance.now()-r.t0>250){EMO.cancel();return}step(r);if(r.id==='flag'&&window.__gst==='game'&&(performance.now()-r.t0)/1000>=2.0){if(__bloxFlagPlant(r))EMO.cancel()}}
  else if(r.dirty)step(r)};
 /* --- qualquer outro boneco (clone do jogador) --- */
-EMO.on=function(o,id){if(o&&o.__bloxNPC&&id==='flag')return false;return begin(rigOf(o),id)};
+EMO.on=function(o,id){if(o&&o.__bloxNPC&&id==='flag'&&!o.__bloxOnlineRemote)return false;return begin(rigOf(o),id)};
 EMO.off=function(o){end(RIGS.get(o))};
 EMO.step=function(o){const r=RIGS.get(o);if(r)step(r)};
 EMO.is=function(o){const r=RIGS.get(o);return !!(r&&r.id)};
@@ -1983,7 +1986,7 @@ EMO.rest=function(o){const pr=RIGS.get(player);if(!pr||!pr.snap)return;const r=r
  try{const n=nodes(r);if(n.g)n.g.visible=(typeof isGun==='function')?!!isGun(EQ):true;if(n.b)n.b.visible=true}catch(e){}};
 EMO.clone=function(){const o=player.clone(true);try{let old;while((old=o.getObjectByName('emo_flag'))&&old.parent)old.parent.remove(old);if(EMO.cur)EMO.rest(o)}catch(e){}return o};
 window.EMO=EMO;
-try{const __prevFlagState=window.setState;if(typeof __prevFlagState==='function')window.setState=function(s){if(s!=='game')__bloxFlagClear();return __prevFlagState.apply(this,arguments)}}catch(e){}
+try{const __prevFlagState=window.setState;if(typeof __prevFlagState==='function')window.setState=function(s){if(s!=='game'){__bloxFlagClear();try{window.__bloxFlagClearRemotes&&window.__bloxFlagClearRemotes()}catch(e){}}return __prevFlagState.apply(this,arguments)}}catch(e){}
 })();
 </script><script>(function(){
 const ART=(rows,pal,w)=>{let r='';rows.forEach((l,y)=>[...l].forEach((c,x)=>{if(pal[c])r+=`<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${pal[c]}"/>`}));return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${w}" height="${w*rows.length/rows[0].length}" shape-rendering="crispEdges">${r}</svg>`};
@@ -2735,7 +2738,7 @@ ${['AMIGOS DE JOGO','SOLICITAÇÕES','ADICIONAR'].map((t,i)=>`<button class="nlb
 <div class="a cfp" style="left:340px;top:100px;width:1850px;height:980px;background:rgba(20,20,30,.88)"><div class="a tx" id="afT" style="left:24px;top:28px;font-size:38px;color:#b4b3c0"></div><div class="afg" id="afG"></div></div></div></div>`}
 var VB='<svg viewBox="0 0 100 100" width="22" height="22" style="position:absolute;top:-9px;right:-9px;z-index:2;overflow:hidden;filter:drop-shadow(0 2px 0 #000)"><polygon points="50,5 90,28 90,72 50,95 10,72 10,28" fill="#ffc61a" stroke="#ffc61a" stroke-width="8" stroke-linejoin="round"/><polygon points="50,18 79,34 79,66 50,82 21,66 21,34" fill="#8c2a07" stroke="#8c2a07" stroke-width="7" stroke-linejoin="round"/><polygon points="50,18 79,34 79,50 21,50 21,34" fill="#c4500e" opacity=".55" stroke="#c4500e" stroke-width="7" stroke-linejoin="round"/><path d="M27 29h15l8 26 8-26h15L58 73H42z" fill="#ffcf2e" stroke="#ffcf2e" stroke-width="3" stroke-linejoin="round"/><path d="M33 33h6l8 22-3 0z" fill="#fff3b0" opacity=".85"/><path d="M50 5L90 28L90 72L50 95L10 72L10 28Z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="24 252" opacity=".9"><animate attributeName="stroke-dashoffset" values="0;-276" dur="2.6s" repeatCount="indefinite"/></path><g transform="translate(68 38)"><g><animateTransform attributeName="transform" type="scale" values="0;0;1.3;0" keyTimes="0;.6;.78;1" dur="3.2s" repeatCount="indefinite"/><path d="M0-10L2.5-2.5L10 0L2.5 2.5L0 10L-2.5 2.5L-10 0L-2.5-2.5Z" fill="#fff"/></g></g></svg>';
 window.__gameVerifiedBadge=VB;
-function isVerF(f){return !!(f&&(f.bot||isVer(f.id)))}
+function isVerF(f){return !!(f&&(f.bot||f.verified===true||isVer(f.id)))}
 function isVer(id){try{return (String(id)===String(AFS.me)&&!!(window.__BLOX_PROFILE&&window.__BLOX_PROFILE.verified===true))||VER.includes(String(id))}catch(e){return false}}
 window.__isVerifiedId=isVer;
 const AFK='mc_af',VER=[],VERK='mc_ver'; /* VER = espelho SOMENTE-LEITURA do Firebase (social/verified). Nunca é salvo localmente. */
@@ -2778,7 +2781,7 @@ window.__bloxIdLookup=async function(value){
  if(!client||!client.rpc)return{ok:false,status:'backend_not_configured'};
  const id=bloxFormatPublicId(value);
  if(!id)return{ok:false,status:'invalid_id'};
- try{const result=await client.rpc('blox_lookup_player',{p_blox_id:id});if(result&&result.error)return{ok:false,status:'server_error',error:result.error};const row=Array.isArray(result.data)?result.data[0]:result.data;return row?{ok:true,player:row}:{ok:false,status:'not_found'}}catch(error){return{ok:false,status:'server_error',error:error}}
+ try{const result=await client.rpc('blox_lookup_player_profile_v2',{p_blox_id:id});if(result&&result.error)return{ok:false,status:'server_error',error:result.error};const row=Array.isArray(result.data)?result.data[0]:result.data;return row?{ok:true,player:row}:{ok:false,status:'not_found'}}catch(error){return{ok:false,status:'server_error',error:error}}
 };
 AFS.tab=0; try{localStorage.removeItem(VERK)}catch(e){}   /* cache local antigo era a causa do selo falso */ const verSave=()=>{};
 const afSave=()=>{try{localStorage.setItem(AFK,JSON.stringify({me:AFS.me,fr:AFS.fr,out:AFS.out,inn:AFS.inn}))}catch(e){}};afSave();
@@ -2993,7 +2996,7 @@ nl.addEventListener('input',e=>{if(e.target&&e.target.id==='gdQ'){GD.q=e.target.
 nl.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='gdM'){e.preventDefault();gdSend()}});
 
 /* ===== PERFIL (mesmo padrão do Cofre / Loja / Amigos) ===== */
-const PF={who:null,tab:0};
+const PF={who:null,tab:0,loading:false,loadError:false,lookupSeq:0};
 const pfEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pfVB=(n,abs)=>typeof VB==='string'?VB.replace('width="22" height="22"','width="'+n+'" height="'+n+'"').replace('position:absolute;top:-9px;right:-9px;',abs?'position:absolute;top:-16px;right:-16px;':'position:relative;flex:none;'):'';
 const SHD=ART(["WWWWWW","WYYYYW","WYYYYW",".WYYW.","..WW.."],{W:'#fff',Y:'#ffc107'},48);
@@ -3006,12 +3009,12 @@ function PFPAGE(){return `<div class="pg" id="nlPf" style="display:none"><div cl
 function pfData(){
  if(!PF.who){const k=RK[MY.i];return{me:1,n:PERFIL.nome,id:AFS.me,v:window.afMeVer,lv:PERFIL.nivel,xp:(window.NLXP?NLXP.x:0),g:(PERFIL.guilda||'').trim(),rk:k,nx:RK[MY.i+1]||k,p:MY.p,max:MY.max,b:MY.b,h:'#4a2a18',s:'#c98a5a',av:MYAV}}
  const f=PF.who,key=String(f.id||f.n||'bot'),h=(!f.bot&&window.__lvFetch&&window.__lvFetch(f),afHash(key)),ri=(f.bot||f.rk==null)?0:Math.max(0,Math.min(RK.length-1,Math.floor(+f.rk)||0)),k=RK[ri];
- return{me:0,bot:!!f.bot,n:f.n,id:f.bot?'BOT':f.id,bloxId:f.bloxId||f.blox_id||null,v:!!(isVerF(f)||f.bot),g:(f.bot?'':String(((window.__lvd||{})[String(f.id)]||{}).g||'')),lv:(f.bot?0:Math.min(100,Math.max(1,+((window.__lvd||{})[String(f.id)]||{}).lv||+f.lv||1))),xp:(f.bot?null:(((window.__lvd||{})[String(f.id)]||{}).xp!=null?(window.__lvd[String(f.id)].xp):(f.xp!=null?f.xp:null))),rk:k,nx:RK[ri+1]||k,p:(f.bot||f.rp==null)?0:Math.max(0,Math.min(1e9,Math.floor(+f.rp)||0)),max:(RK[ri+1]?RK_AT[ri+1]:RK_AT[ri]),b:RK_AT[ri],h:f.h||AFC[h%6],s:f.s||AFSK[(h>>3)%4],av:f.av}}
+ return{me:0,bot:!!f.bot,n:f.n,id:f.bot?'BOT':f.id,bloxId:f.bloxId||f.blox_id||null,v:!!(isVerF(f)||f.bot),g:(f.bot?'':String(f.guild||((window.__lvd||{})[String(f.id)]||{}).g||'')),lv:(f.bot?0:(f.lv!=null?Math.max(0,Math.min(100,+f.lv||0)):Math.min(100,Math.max(1,+((window.__lvd||{})[String(f.id)]||{}).lv||1)))),xp:(f.bot?null:(f.xp!=null?f.xp:(((window.__lvd||{})[String(f.id)]||{}).xp!=null?window.__lvd[String(f.id)].xp:null))),rk:k,nx:RK[ri+1]||k,p:(f.bot||f.rp==null)?0:Math.max(0,Math.min(1e9,Math.floor(+f.rp)||0)),max:(RK[ri+1]?RK_AT[ri+1]:RK_AT[ri]),b:RK_AT[ri],h:f.h||AFC[h%6],s:f.s||AFSK[(h>>3)%4],av:f.av,bio:f.bio||'',banner:f.banner_url||''}}
 let _nfUsed=false;const nameFree=()=>{if(_nfUsed)return false;try{return !localStorage.getItem('mc_nfree')}catch(e){return true}};
 function pfRel(id){id=String(id);return AFS.fr.some(x=>String(x.id)===id)?'f':AFS.out.some(x=>String(x.id)===id)?'s':''}
 function pfReqBtn(d,ok){if(d.me||d.bot||!ok)return'';const r=pfRel(d.id);
  return `<button class="${r==='s'||r==='f'?'rbt':'rby'} a" data-a="pfq" style="left:30px;top:665px;width:660px;height:96px;${r?'opacity:.75;':''}">${r==='f'?'VOCÊS SÃO AMIGOS':r==='s'?'PEDIDO ENVIADO':'ENVIAR PEDIDO DE AMIZADE'}</button>`}
-function pfPaint(){const d=pfData(),k=d.rk,C=$('pfC');{const sm=$('pfTbS');if(sm)sm.textContent=nameFree()?'0 DIAMANTES':'100 DIAMANTES'}
+function pfPaint(){const d=pfData(),k=d.rk,C=$('pfC');if(PF.loading||PF.loadError){C.innerHTML='<div class="a tx" style="left:0;top:300px;width:100%;text-align:center;font-size:40px;color:#ffc107">'+(PF.loading?'CARREGANDO PERFIL DO SERVIDOR...':'DADOS PÚBLICOS DO PERFIL INDISPONÍVEIS')+'</div>';return}{const sm=$('pfTbS');if(sm)sm.textContent=nameFree()?'0 DIAMANTES':'100 DIAMANTES'}
  if(!d.me)PF.tab=0;
  nl.querySelectorAll('#nlPf .pft').forEach((b,i)=>b.classList.toggle('sel',i===PF.tab));
  $('pfTb1').style.display=d.me?'flex':'none';
@@ -3027,8 +3030,10 @@ function pfPaint(){const d=pfData(),k=d.rk,C=$('pfC');{const sm=$('pfTbS');if(sm
 <button class="rby a" data-a="pfn" style="left:40px;top:725px;padding:0 60px">CONFIRMAR</button>`;return}
  const av=d.bot?`<div style="width:138px;height:138px;overflow:hidden"><div style="transform:scale(2.03);transform-origin:0 0;display:flex">${botHead}</div></div>`:head(d.h,d.s,138,d.av),pct=Math.min(100,Math.max(0,(d.p-d.b)/Math.max(1,d.max-d.b)*100)),lkOK=!d.bot&&/^\d{6,10}$/.test(String(d.id)),lk=(lkOK&&window.__lkGet)?window.__lkGet(d.id):{n:0,me:false};
  C.innerHTML=`<div class="a rkp" style="left:20px;top:20px;width:720px;height:814px">
+${d.banner?`<img class="a" src="${pfEsc(d.banner)}" alt="" style="left:0;top:0;width:720px;height:205px;object-fit:cover;opacity:.20;pointer-events:none">`:""}
 <div class="a" style="left:30px;top:30px;width:150px;height:150px;border:6px solid #ffc107;background:#ffc107">${av}${d.v?pfVB(52,1):''}</div>
-<div class="a tx" style="left:210px;top:44px;width:480px;height:52px;overflow:hidden;font-size:46px">${pfEsc(d.n)}</div>
+<div class="a tx" style="left:210px;top:44px;width:480px;height:52px;overflow:hidden;font-size:46px">${pfEsc(d.n)}${d.username?` <span style="font-size:22px;color:#b0aebb">@${pfEsc(d.username)}</span>`:""}</div>
+<div class="a tx" style="left:210px;top:86px;width:480px;height:20px;overflow:hidden;font-size:17px;color:#b0aebb">${pfEsc(d.bio||"")}</div>
 <div class="a tx" style="left:210px;top:108px;font-size:30px;color:#c9c8d0">NV. ${d.lv}${d.xp!=null?' · '+d.xp+'/100 XP':''}</div>
 ${d.v?`<div class="a" style="left:210px;top:148px;display:flex;align-items:center;gap:12px">${pfVB(38,0)}<span class="tx" style="font-size:26px;color:#ffc107">VERIFICADO</span></div>`:''}
 <div class="a pfb" style="left:30px;top:215px;width:660px;height:80px"><div class="a" style="left:20px;top:11px;display:flex;flex-direction:column;gap:3px"><span class="tx" style="font-size:26px;line-height:1.05;color:#fff;white-space:nowrap">ID: ${bloxProfileId(d)}</span></div>${d.bot?'':`<button class="rbt a" data-a="pfc" style="right:10px;top:6px;height:60px;padding:0 18px;font-size:22px;border-bottom-width:6px">COPIAR ID</button>`}</div>
@@ -3042,7 +3047,7 @@ ${bpProfilePasses(d.me)}
 ${pfReqBtn(d,lkOK)||`<div class="a tx" style="left:30px;top:670px;font-size:30px;color:#ffc107">MARCOS RECENTES</div>
 <div class="a tx" style="left:30px;top:725px;font-size:26px;color:#8d8c99">NENHUM MARCO AINDA</div>`}</div>
 <div class="a rkp" style="left:760px;top:20px;width:720px;height:814px">
-<div class="a tx" style="left:0;width:720px;top:30px;text-align:center;font-size:44px;color:#ffc107">TEMPORADA 3</div>
+<div class="a tx" style="left:0;width:720px;top:30px;text-align:center;font-size:44px;color:#ffc107">TEMPORADA ${d.season||0}</div>
 <div class="a" style="left:210px;top:100px">${rbadge(k,300)}</div>
 <div class="a tx" style="left:0;width:720px;top:430px;text-align:center;font-size:56px;color:${k.c}">${k.n}</div>
 <div class="a tx" style="left:30px;top:540px;font-size:32px">PONTUAÇÃO</div><div class="a tx" style="right:30px;top:540px;font-size:32px">${d.rk&&d.rk.m?d.p:d.p+'/'+d.max}</div>
@@ -3100,7 +3105,7 @@ function pfAct(a){let m;
  if(a==='pf'){PF.who=null;PF.tab=0;pg('nlPf');return 1}
  if(a==='pfx'){pg(null);return 1}
  if(m=a.match(/^pft:(\d)$/)){PF.tab=PF.who?0:+m[1];pfPaint();return 1}
- if(a.startsWith('pfv:')){const id=a.slice(4);if(id===String(AFS.me)){PF.who=null;PF.tab=0;pg('nlPf');return 1}const f=id==='bot'?FR[0]:([...FR,...AFS.inn,...AFS.out].find(x=>String(x.id)===id)||(/^\d{6,10}$/.test(id)?{id,n:String((window.__pfN||{})[id]||'JOGADOR').toUpperCase()}:null));if(!f)return 1;PF.who=f;PF.tab=0;pg('nlPf');return 1}
+ if(a.startsWith('pfv:')){const id=a.slice(4);if(id===String(AFS.me)){PF.lookupSeq++;PF.loading=false;PF.loadError=false;PF.who=null;PF.tab=0;pg('nlPf');return 1}const f=id==='bot'?FR[0]:([...FR,...AFS.inn,...AFS.out].find(x=>String(x.id)===id)||(/^\d{6,10}$/.test(id)?{id,n:String((window.__pfN||{})[id]||'JOGADOR').toUpperCase()}:null));if(!f)return 1;PF.who=f;PF.tab=0;const remote=!f.bot&&/^\d{6,10}$/.test(String(f.id)),seq=++PF.lookupSeq;PF.loading=remote;PF.loadError=false;pg('nlPf');if(remote){Promise.resolve(window.__bloxIdLookup?window.__bloxIdLookup(id):null).then(function(result){if(PF.lookupSeq!==seq||PF.who!==f)return;PF.loading=false;if(!result||result.ok!==true||!result.player){PF.loadError=true;pfPaint();return}const p=result.player;f.n=String(p.display_name||f.n||'JOGADOR');f.username=p.username||'';f.bloxId=p.blox_id||id;f.avatar_url=typeof p.avatar_url==='string'&&/^https:\/\//i.test(p.avatar_url)?p.avatar_url:null;f.banner_url=typeof p.banner_url==='string'&&/^https:\/\//i.test(p.banner_url)?p.banner_url:null;f.bio=p.bio||'';f.av=f.avatar_url;f.verified=p.verified===true;f.lv=Number(p.level)||0;f.xp=Number(p.xp)||0;f.rp=Number(p.rank_points)||0;f.season=Number(p.rank_season)||0;f.guild=String(p.guild||'');let ri=0;while(ri<RK.length-1&&f.rp>=RK_AT[ri+1])ri++;f.rk=ri;pfPaint()}).catch(function(){if(PF.lookupSeq===seq&&PF.who===f){PF.loading=false;PF.loadError=true;pfPaint()}})}return 1}
  if(a==='pfq'){const d=pfData();if(d.me||d.bot||!/^\d{6,10}$/.test(String(d.id)))return 1;const r=pfRel(d.id);if(r==='f'){say('JÁ É SEU AMIGO');return 1}if(r==='s'){say('PEDIDO JÁ ENVIADO');return 1}
   if(!window.MPF||!MPF.online()){say('SEM CONEXÃO ONLINE');return 1}
   try{MPF.send(String(d.id))}catch(e){}[1200,2800].forEach(t=>setTimeout(()=>{try{if(window.NLCF===2)pfPaint()}catch(e){}},t));return 1}
@@ -4129,8 +4134,8 @@ function netReload(F,now){
 function netRemote(F,dt){netRemote0(F,dt);if(F.emo)emoFTick(F);
  else if(window.EMO&&F.body&&F.remote&&F.bot==null&&EMO.is(F.body)){try{EMO.off(F.body)}catch(e){}emoFFix(F)}}   /* emote preso sem ele ter feito: limpa */
 /* emote do outro jogador: começa quando chega o evento 'em', para se ele andar/pular/atirar/morrer */
-function emoFStart(F,id){if(!F||!F.body||F.dead||F.absent||!window.EMO||!F.remote||F.bot!=null)return;   /* bot nunca faz emote */
- if(F.emo)EMO.off(F.body);F.emo=null;if(!EMO.on(F.body,id))return;F.emo={id:id,t0:performance.now(),x:F.g.position.x,z:F.g.position.z,ep:window.__rdEp||0}}
+function emoFStart(F,id){if(!F||!F.body||F.dead||F.absent||!window.EMO||!F.remote||F.bot!=null)return;   /* bot nunca faz emote; clone humano remoto pode executar e plantar o bandeirão */
+ F.body.__bloxOnlineRemote=true;if(F.emo)EMO.off(F.body);F.emo=null;if(!EMO.on(F.body,id))return;F.emo={id:id,t0:performance.now(),x:F.g.position.x,z:F.g.position.z,ep:window.__rdEp||0}}
 /* reaplica a arma que o outro jogador está segurando (visibilidade, mão/coxa/costas) — evita arma invisível ou fora da mão depois do emote */
 function emoFFix(F){try{if(!F||!F.gun)return;if(F.wg!=null)netWeapon(F,F.wg,false);else F.gun.visible=true;if(F.bT)F.bT.visible=true}catch(e){}}
 function emoFStop(F){if(F&&F.emo){try{EMO.off(F.body)}catch(e){}F.emo=null;emoFFix(F)}}
@@ -4228,7 +4233,7 @@ if(e.k==='em'){const F=snd();if(F&&F.remote&&F.bot==null){const id=String(e.id||
 else if(e.k==='s'){const F=e.bi!=null?(QM?[AL,...EN].find(f=>f&&f.bot===e.bi):EN[e.bi]):snd();if(!F||F.dead||!F.remote)return;const dgl=e.g==='deagle';F.mft=.05;F.rec=dgl?2:1;if(e.bi==null){F.aimT=performance.now()+(dgl?560:260);if(F.rl)F.rl=null}if(e.bi==null&&dgl)npcSnd(F,'s','deagle');else{npcFire(F,e.g);if(e.bi==null)F.fireT=performance.now()+100}netTracer(F,new THREE.Vector3(e.x,e.y,e.z))}
   else if(e.k==='r'){const F=snd();if(F&&F.remote&&!F.dead){npcSnd(F,'r',e.g);if(F.bot==null)F.rl={t0:performance.now(),g:e.g||F.wg||'ump'}}}
   else if(e.k==='e'){const F=snd();if(F&&F.remote&&F.bot==null){const ow=String(e.id||'').slice(0,40);if(F.wg!==e.g||F.wgS!==e.g||F.own!==ow){F.own=ow;netWeapon(F,e.g,true);F.wgE=performance.now()}}}
-  else if(e.k==='w'){if(!WALLS.some(w=>w.nid===e.id)){const G=glooGeoGet(),ax=Math.abs(Math.cos(e.t))>.5;mkGlooWall(e.x,e.z,e.t,ax?G.hw:G.hd,ax?G.hd:G.hw,e.id,false,(typeof e.y==='number'&&isFinite(e.y))?Math.max(0,Math.min(HH,e.y)):0)}}
+  else if(e.k==='fp'){const F=snd();if(F&&F.remote&&F.bot==null&&window.__bloxFlagReplica)window.__bloxFlagReplica(F,e,from)}else if(e.k==='w'){if(!WALLS.some(w=>w.nid===e.id)){const G=glooGeoGet(),ax=Math.abs(Math.cos(e.t))>.5;mkGlooWall(e.x,e.z,e.t,ax?G.hw:G.hd,ax?G.hd:G.hw,e.id,false,(typeof e.y==='number'&&isFinite(e.y))?Math.max(0,Math.min(HH,e.y)):0)}}
   else if(e.k==='wd'){const w=WALLS.find(w=>w.nid===e.id);if(w)damageWall(w,e.d,null,true)}
   else if(e.k==='bh'){window.__hurtBot(e.i,+e.d||0)}
  }catch(err){console.warn('netEv',err)}};
@@ -4341,7 +4346,7 @@ const teamCol=t=>t===1?'#ff4a4a':'#4aa8ff';
 function setTeam(F,t){if(!F||!F.lab)return;const col=teamCol(t);if(F.tm===t&&F.labC===col)return;F.tm=t;F.labC=col;const old=F.lab,vis=old.visible,lab=label(String(F.nm),col,3.2,.8);lab.position.copy(old.position);lab.visible=vis;F.g.remove(old);F.g.add(lab);F.lab=lab}
 function roomTeams(){const M=window.NETM;let my=0;if(M){if(M.mode==='quad')my=(M.slot|0)>>1;else if(M.team!=null)my=M.team|0}
  [AL,...EN].forEach(F=>{if(!F)return;const t=(F.slot!=null)?(F.slot>>1):(F===AL?my:1-my);setTeam(F,t)})}
-function beginRound(first){try{if(first||PHP<=0){window.__wpn.strip();window.__ice.set(0)}}catch(e){}try{WeaponShopUI.round(RD,first)}catch(e){}clearChests();clearWalls();glooReset();
+function beginRound(first){try{if(first||PHP<=0){window.__wpn.strip();window.__ice.set(0)}}catch(e){}try{WeaponShopUI.round(RD,first)}catch(e){}clearChests();clearWalls();glooReset();try{window.__bloxFlagClearRemotes&&window.__bloxFlagClearRemotes()}catch(e){}
  window.__rdEp=(window.__rdEp||0)+1;try{if(window.EMO&&EMO.cur)EMO.cancel()}catch(e){}   /* rodada nova: meu emote para e manda '-' pro outro celular */
  try{[...EN,AL].forEach(f=>{if(f&&f.emo)emoFStop(f)})}catch(e){}
  EN.forEach(e=>scene.remove(e.g));EN=[];if(AL){scene.remove(AL.g);AL=null}
@@ -4379,7 +4384,7 @@ const WCH=window.WCH={el:null,key:'',
 function watchExit(msg){if(!window.__WATCH)return;if(msg)try{say(msg)}catch(e){}try{setState('lobby')}catch(e){}}
 function watchRound(rd){const M=window.NETM;if(!M||M.mode!=='watch')return;
  const kf=f=>f?(f.pid||('b'+f.bot)):null,pinK=kf(window.__watchPin),curK=kf(specCur());
- clearChests();clearWalls();glooReset();
+ clearChests();clearWalls();glooReset();try{window.__bloxFlagClearRemotes&&window.__bloxFlagClearRemotes()}catch(e){}
  EN.forEach(e=>scene.remove(e.g));EN=[];if(AL){scene.remove(AL.g);AL=null}
  RD=rd;M.byId={};const defs=[];
  M.roster.forEach((r,s)=>{if(r&&r.id)defs.push({s:s,id:r.id,n:r.n});else if(M.bots==='quad')defs.push({s:s,bot:s,n:'Bot'+(s+1)})});
