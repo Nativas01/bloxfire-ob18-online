@@ -6,7 +6,7 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="25"/>
+<meta name="mf-version" content="26"/>
 <meta content="BLOXFIRE OB18 · Open Beta · bandeirão fincado reto com pano animado; tag ajustada; clones dos bots sem pose/peças do emote." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.removeItem('mc_inv');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
@@ -1734,7 +1734,7 @@ body.hedit #nl{display:none!important}
 #nl .vGr::-webkit-scrollbar{display:none}
 #nl .cfc{position:absolute;width:200px;height:200px;background:rgba(58,58,70,.8);border:4px solid rgba(92,90,106,.9);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:24px;text-align:center;padding:0 0 12px;color:#fff;text-shadow:2px 2px 0 #000}
 #nl .cfc.on{border-color:#ffc107}
-#nl .vEq{white-space:nowrap;left:1960px;top:940px;width:340px;height:100px;background:rgba(92,90,106,.88);border-bottom:10px solid rgba(60,59,74,.95);color:#b0aebb;font-size:42px;text-shadow:3px 3px 0 #000;display:flex;align-items:center;justify-content:center}
+#nl #nlCf button,#nl #nlCf input,#nl #nlCf #cfSl{pointer-events:auto!important} #nl .vEq{white-space:nowrap;left:1960px;top:940px;width:340px;height:100px;background:rgba(92,90,106,.88);border-bottom:10px solid rgba(60,59,74,.95);color:#b0aebb;font-size:42px;text-shadow:3px 3px 0 #000;display:flex;align-items:center;justify-content:center}
 #nl .vEq.ok{background:linear-gradient(#ffe370,#ffb800 55%,#f29c00);border-bottom-color:#c47a00;color:#1a1208;text-shadow:none;font-weight:700}
 #nl .vEq.emActionBtn{font-size:32px!important;line-height:1!important;white-space:nowrap!important;overflow:hidden!important;padding:0 8px!important;text-align:center!important;text-overflow:clip!important}
 #nl .vEq.emActionOff{opacity:.62;filter:grayscale(.28)}
@@ -2417,7 +2417,7 @@ function vPaint(P){if(V[P].other){otherPaint(P);return}if(V[P].em){emPaint(P);re
  CF_SL.forEach((_,i)=>{$(P+'s'+i).classList.toggle('on',i===S.slot);$(P+'n'+i).textContent=src[i].length});
  $(P+'Rb').textContent=CF_RAR[CF_RAR_ID.indexOf(S.rar)]+' v';$(P+'Q').placeholder='Pesquisar '+CF_SL[S.slot].toLowerCase();
  nl.querySelectorAll('#'+P+'Dd button').forEach((b,i)=>b.classList.toggle('on',CF_RAR_ID[i]===S.rar));
- const o=S.sel>=0?ITEM(S.sel):null,eb=$(P+'Eq');
+ const o=S.sel>=0?ITEM(S.sel):null,eb=$(P+'Eq');eb.style.display='flex';eb.style.visibility='visible';
  vPrev(P,o);if(shop){const own=o&&(OWN.includes(o.id)||(o.bundle&&o.bundle.length&&o.bundle.every(id=>OWN.includes(id))));
   eb.classList.toggle('ok',!!o&&!own&&D>=o.p);eb.textContent=own?'NO COFRE':(o?`COMPRAR ${o.p}`:'COMPRAR');
   $(P+'Dt').innerHTML=o?`<span style="color:${RC[o.r]}">${o.id===99?'PADRÃO':rarityName(o.r)}</span><br>${o.n}<br><span style="font-size:22px;color:#b0aebb">${own?'JÁ ESTÁ NO SEU COFRE':(D>=o.p?'COMPRE E ELE VAI PARA O COFRE':'DIAMANTES INSUFICIENTES')}</span>`:''}
@@ -2501,9 +2501,12 @@ function compose(c,cb){
 const partsOf=()=>{const p={},leg=ITEM(EQ[5]),wholeLeg=!!(leg&&leg.ps!=null);for(let k=1;k<=6;k++){if(k===6&&wholeLeg)continue;const it=ITEM(EQ[k]);if(it&&it.ps!=null)p[k]=it.ps}return p};
 function mixSkin(){return null}
 let curSrc='',curCode='';function setSk(src){if(src&&src!==curSrc&&window.setSkin){curSrc=src;setSkin(src)}}
-function showCode(code){curCode=code;const u=compose(code,()=>{if(curCode===code){const x=compose(code);if(x)setSk(x)}});const s0=u||baseSrc(code);if(s0)setSk(s0)}
+function showCode(code){curCode=code;const u=compose(code,()=>{if(curCode===code){const x=compose(code);if(x)setSk(x)}});if(u){setSk(u);return}const d=decodeSk(code),hasParts=Object.keys(d.parts||{}).length>0;if(!hasParts){const s0=baseSrc(code);if(s0)setSk(s0)}}
 function skinOf(id,parts){if(parts===undefined)parts=partsOf();const b=baseSrc(id);if(!b)return b;return compose(skinCode(id,parts),()=>{try{applyEq()}catch(e){}})||b}
 function applyEq(){if(ITEM(EQ[0]))showCode(skinCode(EQ[0],partsOf()))}
+async function saveServerEquipment(next){if(window.__BLOX_EQUIPMENT_SAVE_BUSY)return false;if(!window.__BLOX_ACCOUNT_READY||!window.__BLOX_GAME_STATE||!window.__BLOX_GAME_STATE.account_uuid){say('CONECTE-SE PARA SALVAR O EQUIPAMENTO');return false}if(!window.__bloxPersistenceV2||typeof window.__bloxPersistenceV2.call!=='function'){say('SERVIDOR DE EQUIPAMENTO INDISPONÍVEL');return false}window.__BLOX_EQUIPMENT_SAVE_BUSY=true;const btn=$('cfEq');if(btn){btn.disabled=true;btn.style.opacity='.65'}try{const payload=Object.assign({},EQ,next||{});const saved=await window.__bloxPersistenceV2.call('blox_save_my_equipment_v2',{p_equipped:payload},'equipment');if(!saved||saved.ok!==true)throw Error(saved&&saved.reason||'EQUIPAMENTO NÃO CONFIRMADO');let confirmed=saved.equipped||payload;try{const fresh=await window.__bloxSyncGameState();if(fresh&&fresh.ok&&fresh.state&&fresh.state.equipped)confirmed=fresh.state.equipped;else console.warn('Equipamento salvo; sincronização de confirmação pendente',fresh)}catch(syncErr){console.warn('Equipamento salvo; sincronização de confirmação pendente',syncErr)}Object.keys(EQ).forEach(k=>delete EQ[k]);Object.assign(EQ,EQ0,confirmed);if(window.__BLOX_GAME_STATE)window.__BLOX_GAME_STATE.equipped=confirmed;try{applyEq()}catch(e){}if(V.cf.em){try{emPaint('cf');emSlotPaint('cf')}catch(e){}}else{try{vPaint('cf')}catch(e){}}return true}catch(e){try{if(window.__bloxSyncGameState)await window.__bloxSyncGameState()}catch(syncErr){}try{if(V.cf.em){emPaint('cf');emSlotPaint('cf')}else vPaint('cf')}catch(renderErr){}say(String(e&&e.message||'EQUIPAMENTO NÃO SALVO'));return false}finally{window.__BLOX_EQUIPMENT_SAVE_BUSY=false;if(btn){btn.disabled=false;btn.style.opacity=''}}}
+async function equipVaultSkin(){const S=V.cf;if(S.sel<0)return say('ESCOLHA UMA SKIN');if(S.slot>0&&cjOn())return say('CONJUNTO · NÃO EDITÁVEL');const o=ITEM(S.sel);if(!o)return say('SKIN NÃO ENCONTRADA');if(o.k!=null&&o.k!==S.slot)return say('PEÇA DA CATEGORIA ERRADA');if(!o.d&&!OWN.includes(o.id)&&!(o.k&&o.ps!=null&&OWNS(o.ps)))return say('ESTE ITEM NÃO ESTÁ NO COFRE');if(S.sel===102&&!OWN.includes(102))return say('CHEGUE A DESAFIANTE PARA DESBLOQUEAR');if(S.sel===109&&!OWN.includes(109))return say('CHEGUE A MESTRE PARA DESBLOQUEAR');if(S.eq[S.slot]===S.sel)return say('JÁ EQUIPADO');const next={};next[S.slot]=S.sel;if(await saveServerEquipment(next))say('SKIN EQUIPADA')}
+
 function vPrev(P,o){if($(P==='lj'?'nlLj':'nlCf').style.display!=='block')return;if(window.__gst&&window.__gst!=='lobby'){try{applyEq()}catch(e){}return}
  let b=EQ[0],pr=P==='lj'?{}:partsOf();
  if(o){if(o.k){pr=Object.assign({},partsOf());pr[o.k]=o.ps==null?null:o.ps}else b=o.id}
@@ -2702,7 +2705,7 @@ function emMode(on,P){P=P||'cf';const S=V[P];S.em=!!on;S.emSel='';if(P==='cf'){w
 function emSlots(){let a=Array.isArray(EQ.ems)?EQ.ems.slice(0,8):[];while(a.length<8)a.push('');
  if(!a.some(Boolean)&&EQ.em&&EOWN(EQ.em))a[0]=EQ.em;
  const seen={};return a.map(id=>{id=(typeof id==='string'&&id&&EOWN(id)&&window.EMO&&EMO.list.some(o=>o.id===id)&&!seen[id])?id:'';if(id)seen[id]=1;return id})}
-function emSave(a){EQ.ems=a.slice(0,8);EQ.em=EQ.ems.find(Boolean)||'';try{localStorage.setItem('mc_eq',JSON.stringify(EQ))}catch(e){}}
+function emSave(a){EQ.ems=a.slice(0,8);EQ.em=EQ.ems.find(Boolean)||''}
 function emSlotPaint(P){if(P!=='cf')return;const el=$('cfSl');if(!el)return;const on=!!V.cf.em&&!!window.__emVaultWheelOpen;el.classList.toggle('emWheel',on);el.style.display=on?'':'none';if(!on)return;
  const a=emSlots(),S=V.cf,cur=window.EMO&&EMO.cur;let active=Number.isInteger(window.__emSelectedSlot)?window.__emSelectedSlot:-1;if(active<0||active>7)active=a.findIndex(id=>id&&id===cur);if(active<0&&S.emSel)active=a.findIndex(id=>id&&id===S.emSel);
  el.innerHTML=a.map((id,i)=>{const o=id?EMO.list.find(x=>x.id===id):null,sel=i===active;
@@ -2720,7 +2723,7 @@ function emPaint0(P){P=P||'cf';const S=V[P],shop=P==='lj',cur=window.EMO&&EMO.cu
  h+=`<div class="a" style="left:0;top:${4*212}px;width:1px;height:1px"></div>`;
  $(P+'Gr').innerHTML=h;
  CF_SL.forEach((_,i)=>$(P+'s'+i).classList.toggle('on',i===0));$(P+'n0').textContent=L.length;
- const o=S.emSel?L.find(x=>x.id===S.emSel):null,eb=$(P+'Eq');
+ const o=S.emSel?L.find(x=>x.id===S.emSel):null,eb=$(P+'Eq');eb.style.display='flex';eb.style.visibility='visible';
  if(shop){const own=o&&EOWN(o.id);
   eb.classList.toggle('ok',!!o&&!own&&D>=o.p);eb.textContent=own?'NO COFRE':(o?`COMPRAR ${o.p}`:'COMPRAR');
   $(P+'Dt').innerHTML=o?`<span style="color:${RC[o.r]}">${o.id===99?'PADRÃO':rarityName(o.r)}</span><br>EMOTE · ${o.n}<br><span style="font-size:22px;color:#b0aebb">${own?'JÁ ESTÁ NO SEU COFRE':(D>=o.p?'COMPRE E ELE VAI PARA O COFRE':'DIAMANTES INSUFICIENTES')}</span>`:''}
@@ -2729,7 +2732,7 @@ function emPaint0(P){P=P||'cf';const S=V[P],shop=P==='lj',cur=window.EMO&&EMO.cu
   $(P+'Dt').innerHTML=o?`<span style="color:${RC[o.r]}">${o.id===99?'PADRÃO':rarityName(o.r)}</span><br>EMOTE · ${o.n}<br><span style="font-size:22px;color:#b0aebb">${!owned?'CHEGUE A DESAFIANTE (5000 PONTOS) PARA GANHAR ESTE EMOTE':!slotOk?'SELECIONE UMA POSIÇÃO NA RODA E TOQUE NO BOTÃO AMARELO':action==='DESEQUIPAR'?'TOQUE PARA RETIRAR ESTE EMOTE DA POSIÇÃO '+(si+1):action==='SUBSTITUIR'?'TOQUE PARA SUBSTITUIR O EMOTE NA POSIÇÃO '+(si+1):'TOQUE PARA EQUIPAR NA POSIÇÃO '+(si+1)}</span>`:(L.length?'SELECIONE UM EMOTE E UMA POSIÇÃO DA RODA':'<span style="font-size:22px;color:#b0aebb">VOCÊ AINDA NÃO TEM EMOTES<br>COMPRE NA LOJA</span>')}}
 function emPlay(id,P){P=P||'cf';V[P].emSel=id;if(window.EMO)EMO.play(id);emPaint(P)}
 async function emBuy(){const S=V.lj,o=window.EMO?EMO.list.find(x=>x.id===S.emSel):null;if(!o)return say('ESCOLHA UM EMOTE');if(EOWN(o.id))return say('JÁ NO COFRE');const productKey='emote_'+o.id;try{const r=await window.__bloxPersistenceV2.call('blox_purchase_v2',{p_product_key:productKey},'shop:'+productKey);if(!r||r.ok!==true)throw Error(r&&r.reason||'COMPRA NÃO CONFIRMADA');try{if(window.__bloxSyncGameState)await window.__bloxSyncGameState()}catch(syncErr){console.warn('Emotes: compra confirmada; sincronização visual pendente',syncErr)}say('COMPRADO! VÁ AO COFRE');emPaint('lj');emPaint('cf')}catch(e){say(String(e&&e.message||'FALHA NA COMPRA'));if(window.__bloxSyncGameState)await window.__bloxSyncGameState()}}
-function emEquip(){const S=V.cf,o=window.EMO?EMO.list.find(x=>x.id===S.emSel):null,si=window.__emSelectedSlot;if(!o||!EOWN(o.id))return say('ESCOLHA UM EMOTE SEU');if(!Number.isInteger(si)||si<0||si>7)return say('ESCOLHA UMA POSIÇÃO NA RODA');const a=emSlots(),old=a.indexOf(o.id);if(a[si]===o.id){a[si]='';window.__emSelectedSlot=si;emSave(a);emPaint('cf');say('EMOTE DESEQUIPADO');return}if(old>=0)a[old]='';const replaced=!!a[si];a[si]=o.id;window.__emSelectedSlot=si;emSave(a);emPaint('cf');say(replaced?'EMOTE SUBSTITUÍDO':'EMOTE EQUIPADO')}
+async function emEquip(){const S=V.cf,o=window.EMO?EMO.list.find(x=>x.id===S.emSel):null,si=window.__emSelectedSlot;if(!o||!EOWN(o.id))return say('ESCOLHA UM EMOTE SEU');if(!Number.isInteger(si)||si<0||si>7)return say('ESCOLHA UMA POSIÇÃO NA RODA');const a=emSlots(),old=a.indexOf(o.id);if(a[si]===o.id)a[si]='';else{if(old>=0)a[old]='';a[si]=o.id}const next={ems:a,em:a.find(Boolean)||''};if(await saveServerEquipment(next))say(a[si]?'EMOTE EQUIPADO':'EMOTE DESEQUIPADO')}
 window.__emSlots=emSlots;
 
 /* ===== TELA DE AMIGOS (adicionar / solicitações / amigos de jogo) ===== */
@@ -3387,7 +3390,7 @@ nl.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
  else if(/^(cf|lj)r$/.test(a)){const d=$(a.slice(0,2)+'Dd');d.style.display=d.style.display==='block'?'none':'block'}
  else if(/^(cf|lj)p:/.test(a)){const P=a.slice(0,2);if(P==='lj')LJ_CUBE=false;V[P].rar=CF_RAR_ID[+a.slice(4)]||0;V[P].sel=-1;$(P+'Dd').style.display='none';vPaint(P)}
  else if(/^(cf|lj)i:/.test(a)){const P=a.slice(0,2);V[P].sel=+a.slice(4);vPaint(P)}
- else if(a==='cfe'){if(V.cf.em){emEquip();return}const S=V.cf;if(S.sel>=0){if(S.slot>0&&cjOn()){say('CONJUNTO · NÃO EDITÁVEL');return}if(S.sel===102&&!OWN.includes(102)){say('CHEGUE A DESAFIANTE PARA DESBLOQUEAR');return}if(S.sel===109&&!OWN.includes(109)){say('CHEGUE A MESTRE PARA DESBLOQUEAR');return}S.eq[S.slot]=S.sel;try{localStorage.setItem('mc_eq',JSON.stringify(EQ))}catch(e){}applyEq();vPaint('cf');say('EQUIPADO')}}
+ else if(a==='cfe'){if(V.cf.em){void emEquip();return}void equipVaultSkin()}
  else if(a==='lje')vBuy()
  else if(a==='rkx')pg(null)
  else if(a==='plc')pg('nlPl')
