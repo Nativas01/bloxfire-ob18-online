@@ -41,6 +41,7 @@ O patch foi regenerado a partir do HTML original com SHA-256 esperado; o arquivo
 - Para OAuth Google serão necessários Provider Google habilitado no Auth local, OAuth Client ID/secret de teste no ambiente local, URI de callback do Supabase no Google Console, allow-list local para callback web e deep link Android registrado no app. Segredos não podem entrar no HTML/APK.
 - Para executar no telefone será necessário host local alcançável na mesma rede (não `127.0.0.1` do celular), regra de firewall e configuração de cleartext/HTTPS adequada ao Android. Nenhum endpoint hospedado pode entrar no bundle.
 - A workspace não contém projeto Android/Gradle/Manifest; assim, não há neste repositório material suficiente para validar deep link ou montar APK. APK segue explicitamente fora do escopo atual.
+- `patches/persistence-v2-original.patch` é um patch de revisão sobre o HTML publicado e **mantém a configuração de serviço que já existe no original**; não é artefato seguro para empacotar como teste. `dev/index.html` aponta apenas para loopback e usa chave placeholder, mas o adaptador V2 dessa cópia permanece desativado e desconectado dos handlers. Portanto, ainda não há um bundle de jogo funcional, local-only e seguro para APK.
 
 ## Testes e evidências
 
