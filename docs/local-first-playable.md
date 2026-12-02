@@ -127,3 +127,8 @@ Também foram removidos do candidato root a URL e a chave publicável do Supabas
 O fluxo automatizado serve `.` na raiz do repositório; o helper de cadastro/login email-senha sintético é injetado apenas pelo Playwright, não incluído no HTML original nem no APK. O teste cobre o root HTML, GoTrue, perfil/BLOX ID, saldo, compras, equipamento, código, Passe, giro grátis, recusa de giro pago e fechamento/reabertura da aba. O `dev/persistence-v2.js` segue como scaffold auxiliar desligado e não é o adaptador usado pelo jogo; as chamadas efetivas V2 estão no helper inline `bloxPersistenceV2Client` do HTML.
 
 **Isso valida o HTML root no Chromium com Supabase Local; não valida APK nem Android WebView.** O APK paralelo de Drive permanece intocado. O repo e os arquivos acessíveis ainda não contêm wrapper Android Gradle/Manifest/Java/Kotlin/keystore. A versão root local usa URL HTTP e chave vazia por padrão; o build de teste de telefone precisa preencher `local-config.js` com o IP privado e anon key do stack local e ajustar política cleartext/deep link no projeto Android original. Não permita porta do Supabase na WAN nem coloque service_role no HTML/APK.
+
+
+## CI: cobertura estática do root sem fonte expandida
+
+A revisão guarda as cópias-fonte compactadas somente como artefatos da workspace, não as expande nem as inclui na branch. O workflow, por isso, executa um teste estático dedicado ao HTML candidato da raiz (`tests/test_root_candidate_safety.py`) em vez dos testes legados que dependem de `sources/*.html` descompactados. Os demais 38 testes de regressão foram executados localmente contra a workspace completa, mas a validação da integração web exige ainda o workflow e o runner Playwright.
