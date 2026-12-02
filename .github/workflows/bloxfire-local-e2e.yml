@@ -8,6 +8,10 @@ name: BLOX FIRE — teste local web + Supabase
       - '.github/workflows/bloxfire-local-e2e.yml'
       - 'supabase/**'
       - 'dev/**'
+      - 'index.html'
+      - 'local-config.js'
+      - 'tools/**'
+      - 'docs/**'
       - 'tests/**'
   workflow_dispatch:
     inputs:
@@ -53,6 +57,9 @@ jobs:
       - name: Aplicar migrations e seed somente no Supabase Local
         run: supabase db reset
 
+      - name: Testar as proteções estáticas do candidato original
+        run: python3 -m unittest discover -s tests -v
+
       - name: Exportar endpoint e credenciais publicáveis locais
         shell: bash
         run: |
@@ -77,17 +84,19 @@ jobs:
           print('Endpoint local, chave publicável e conexão DB extraídos; valores omitidos do log.')
           PY
 
-      - name: Configurar a cópia web apenas no runner efêmero
+      - name: Configurar o HTML original apenas no runner efêmero
         run: |
           python3 - <<'PY'
-          import os, re
+          import json, os, re
           from pathlib import Path
-          p=Path('dev/local-config.js')
+          p=Path('local-config.js')
           s=p.read_text()
-          s=re.sub(r"window\.__BLOXFIRE_LOCAL_SUPABASE_URL\s*=\s*[^;]+;", "window.__BLOXFIRE_LOCAL_SUPABASE_URL = '"+os.environ['BLOXFIRE_LOCAL_URL']+"';", s)
-          s=re.sub(r"window\.__BLOXFIRE_LOCAL_ANON_KEY\s*=\s*[^;]+;", "window.__BLOXFIRE_LOCAL_ANON_KEY = '"+os.environ['BLOXFIRE_LOCAL_PUBLIC_KEY']+"';", s)
+          s=re.sub(r"window\.__BLOXFIRE_LOCAL_SUPABASE_URL\s*=\s*[^;]+;", "window.__BLOXFIRE_LOCAL_SUPABASE_URL = "+json.dumps(os.environ['BLOXFIRE_LOCAL_URL'])+";", s)
+          s=re.sub(r"window\.__BLOXFIRE_LOCAL_ANON_KEY\s*=\s*[^;]+;", "window.__BLOXFIRE_LOCAL_ANON_KEY = "+json.dumps(os.environ['BLOXFIRE_LOCAL_PUBLIC_KEY'])+";", s)
           if 'LOCAL_ANON_KEY_NOT_CONFIGURED' in s or not os.environ['BLOXFIRE_LOCAL_PUBLIC_KEY'] in s:
-              raise SystemExit('A cópia web não recebeu a chave publicável local')
+              raise SystemExit('O candidato original não recebeu a chave publicável local')
+          if '.supabase.co' in s or 'service_role' in s:
+              raise SystemExit('Configuração hospedada/privilegiada proibida no candidato local')
           p.write_text(s)
           PY
 
@@ -112,13 +121,13 @@ jobs:
           npm install --no-save playwright pg
           npx playwright install --with-deps chromium
 
-      - name: Abrir a versão web e validar Auth, economia, Passe, roleta e retomada
+      - name: Abrir o HTML original da raiz e validar Auth, economia, Passe, roleta e retomada
         env:
           BLOXFIRE_E2E_EMAIL: bloxfire-e2e-${{ github.run_id }}-${{ github.run_attempt }}@example.test
           BLOXFIRE_E2E_PASSWORD: LocalOnly-Test-2026!
           BLOXFIRE_SCREENSHOT: ${{ runner.temp }}/bloxfire-local-lobby.png
         run: |
-          python3 -m http.server 3000 --bind 127.0.0.1 --directory dev > "$RUNNER_TEMP/web-server.log" 2>&1 &
+          python3 -m http.server 3000 --bind 127.0.0.1 --directory . > "$RUNNER_TEMP/web-server.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/web-server.pid"
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
           node supabase/tests/web_first_playable.mjs

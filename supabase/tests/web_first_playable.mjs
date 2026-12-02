@@ -6,16 +6,20 @@ const email = process.env.BLOXFIRE_E2E_EMAIL;
 const password = process.env.BLOXFIRE_E2E_PASSWORD;
 const dbUrl = process.env.BLOXFIRE_LOCAL_DB_URL;
 const report = [];
+const remoteBackendRequests = new Set();
+function safeOrigin(raw) { try { return new URL(raw).origin; } catch (_) { return '[invalid-url]'; } }
+function isRemoteBackend(raw) { try { const host = new URL(raw).hostname.toLowerCase(); return host.endsWith('.supabase.co') || host.endsWith('.firebaseio.com') || host.endsWith('.firebasedatabase.app') || host.endsWith('.firebaseapp.com'); } catch (_) { return false; } }
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1 });
 let page = await context.newPage();
 function observePage(target) {
   target.on('pageerror', error => report.push(`PAGE_ERROR ${error.message}`));
   target.on('console', message => { if (message.type() === 'error') report.push(`CONSOLE_ERROR ${message.text()}`); });
+  target.on('request', request => { if (isRemoteBackend(request.url())) remoteBackendRequests.add(safeOrigin(request.url())); });
   target.on('response', response => {
-    if (response.status() >= 400) report.push(`HTTP_${response.status()} ${response.url()}`);
+    if (response.status() >= 400) report.push(`HTTP_${response.status()} ${safeOrigin(response.url())}`);
   });
-  target.on('requestfailed', request => report.push(`REQUEST_FAILED ${request.url()} ${request.failure()?.errorText || ''}`));
+  target.on('requestfailed', request => report.push(`REQUEST_FAILED ${safeOrigin(request.url())} ${request.failure()?.errorText || ''}`));
 }
 observePage(page);
 
@@ -82,9 +86,12 @@ async function snapshot() {
 try {
   const response = await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded', timeout: 45000 });
   assert(response && response.ok(), `Web local respondeu ${response?.status()}`);
+  assert.equal(await page.locator('#bloxOnlineRuntime').count(), 1, 'a raiz HTML original do jogo não carregou');
+  await page.addScriptTag({ url: 'http://127.0.0.1:3000/dev/local-test-auth.js' });
   assert.equal(await page.locator('#bloxLocalTestAuth').isVisible(), true, 'painel local de conta sintética precisa aparecer');
   assert.equal(await page.evaluate(() => Boolean(window.__BLOX_SUPABASE_LOCAL__ && window.__bloxPersistenceV2)), true, 'cliente Auth/RPC local não carregou');
-  report.push('PASS navegador Chromium abriu a cópia web em http://127.0.0.1:3000');
+  assert.equal(await page.evaluate(() => window.__BLOXFIRE_DEV_NETWORK_GUARD__?.permits('https://blocked-project.supabase.co/rest/v1/rpc', 'POST') === false), true, 'o guard precisa bloquear um endpoint Supabase hospedado');
+  report.push('PASS Chromium abriu o index.html da raiz do jogo, usando exclusivamente Supabase Local');
 
   await login('signup');
   const first = await snapshot();
@@ -185,6 +192,7 @@ try {
   observePage(page);
   const reopened = await page.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded', timeout: 45000 });
   assert(reopened && reopened.ok(), `reabertura web respondeu ${reopened?.status()}`);
+  await page.addScriptTag({ url: 'http://127.0.0.1:3000/dev/local-test-auth.js' });
   await waitForAccount('recuperação após fechar e reabrir a aba');
   const afterReload = await snapshot();
   assert.equal(afterReload.uid, beforeReload.uid, 'reload perdeu a sessão Auth');
@@ -195,6 +203,8 @@ try {
   assert.deepEqual(afterReload.equipped, beforeReload.equipped, 'reload perdeu equipamento');
   assert.deepEqual(afterReload.pass, beforeReload.pass, 'reload perdeu o estado do Passe');
   report.push('PASS fechar a aba e abrir o jogo novamente recuperou sessão, perfil, saldos, inventário, equipamento e progresso do Passe');
+  assert.deepEqual([...remoteBackendRequests], [], `houve requisição a backend remoto: ${[...remoteBackendRequests].join(', ')}`);
+  report.push('PASS nenhum request HTTP foi enviado a Supabase/Firebase hospedado');
 
   await page.screenshot({ path: process.env.BLOXFIRE_SCREENSHOT, fullPage: false });
   console.log(report.join('\n'));

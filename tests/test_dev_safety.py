@@ -19,6 +19,8 @@ class DevelopmentSafetyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = (ROOT / 'dev/index.html').read_text(encoding='utf-8')
+        cls.original_candidate = (ROOT / 'index.html').read_text(encoding='utf-8')
+        cls.root_local_config = (ROOT / 'local-config.js').read_text(encoding='utf-8')
         cls.adapter = (ROOT / 'dev/persistence-v2.js').read_text(encoding='utf-8')
         cls.guard = (ROOT / 'dev/dev-network-guard.js').read_text(encoding='utf-8')
         cls.config = (ROOT / 'dev/local-config.js').read_text(encoding='utf-8')
@@ -167,6 +169,43 @@ class DevelopmentSafetyTests(unittest.TestCase):
         self.assertLess(self.html.index('./dev-network-guard.js'), self.html.index('bloxSupabaseGoogleAuth'))
         self.assertIn('./local-config.js', self.html)
         self.assertIn('./persistence-v2.js', self.html)
+
+    def test_root_original_html_matches_canonical_integration_plus_local_safety(self):
+        source = (ROOT / 'sources/published-main-original.html').read_text(encoding='utf-8')
+        spec = importlib.util.spec_from_file_location('original_patch_builder_root_candidate', ROOT / 'tools/build_original_patch.py')
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        expected = builder.transform(source)
+        expected, n = re.subn(r"var U='https://[a-z0-9]+\.supabase\.co',K='[^']+'",
+            "var U=window.__BLOXFIRE_LOCAL_SUPABASE_URL||'http://127.0.0.1:54321',K=window.__BLOXFIRE_LOCAL_ANON_KEY||'LOCAL_ANON_KEY_NOT_CONFIGURED'", expected, count=1)
+        self.assertEqual(n, 1)
+        expected = expected.replace('window.__BLOX_SUPABASE__=c;', 'window.__BLOX_SUPABASE_LOCAL__=c;window.__BLOX_SUPABASE__=c;', 1)
+        head = re.search(r'<head(?:\s[^>]*)?>', expected, re.I)
+        self.assertIsNotNone(head)
+        expected = expected[:head.end()] + '\n<script src="./local-config.js"></script>\n<script src="./dev/dev-network-guard.js"></script>\n' + expected[head.end():]
+        self.assertEqual(self.original_candidate, expected, 'root candidate must be the exact original + reviewed V2/local-safety transforms')
+
+    def test_root_candidate_uses_only_local_supabase_and_keeps_existing_ui(self):
+        self.assertNotRegex(self.original_candidate, r"(?i)https://[a-z0-9-]+\.supabase\.co")
+        self.assertNotRegex(self.original_candidate, r"var U='https://[^']+\.supabase\.co',K='sb_publishable_[^']+'")
+        self.assertIn('window.__BLOXFIRE_LOCAL_SUPABASE_URL', self.original_candidate)
+        self.assertIn('window.__BLOXFIRE_LOCAL_ANON_KEY', self.original_candidate)
+        self.assertIn('window.__BLOX_SUPABASE_LOCAL__=c;window.__BLOX_SUPABASE__=c;', self.original_candidate)
+        self.assertLess(self.original_candidate.index('./local-config.js'), self.original_candidate.index('./dev/dev-network-guard.js'))
+        self.assertLess(self.original_candidate.index('./dev/dev-network-guard.js'), self.original_candidate.index('bloxOnlineRuntime'))
+        self.assertIn('blox_purchase_v2', self.original_candidate)
+        self.assertIn('blox_redeem_code_v2', self.original_candidate)
+        self.assertIn('blox_claim_pass_reward_v2', self.original_candidate)
+        self.assertIn('blox_spin_roulette_v2', self.original_candidate)
+        self.assertIn('blox_save_my_equipment_v2', self.original_candidate)
+        finish = self.original_candidate[self.original_candidate.index('async function finish(s)'):self.original_candidate.index('function explain(e)')]
+        self.assertIn('profileResult.ok!==true', finish)
+        self.assertIn('stateResult.ok!==true', finish)
+        self.assertLess(finish.index('stateResult.ok!==true'), finish.index('window.__gateOpen'))
+        self.assertIn('blox_my_operation_history_v2', self.original_candidate)
+        self.assertIn("window.__BLOXFIRE_LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321'", self.root_local_config)
+        self.assertIn("window.__BLOXFIRE_LOCAL_ANON_KEY = ''", self.root_local_config)
+        self.assertNotIn('.supabase.co', self.root_local_config)
 
 
 if __name__ == '__main__':
