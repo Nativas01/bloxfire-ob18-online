@@ -6,8 +6,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="37"/>
-<meta content="BLOXFIRE OB18 · V37: hair/mask UV authored for mythical skins; scrollable vault grid height; rarity selector single handler." name="mf-notes"/>
+<meta name="mf-version" content="38"/>
+<meta content="BLOXFIRE OB18 · V38: stable scale-aware touch drag in vault grids." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.removeItem('mc_inv');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -1730,7 +1730,7 @@ body.hedit #nl{display:none!important}
 #nl .vDd{position:absolute;left:520px;top:72px;width:316px;background:#3a3a46;border:4px solid rgba(60,59,74,.95);display:none;z-index:3}
 #nl .vDd button{display:block;width:100%;height:56px;text-align:left;padding:0 12px;font-size:22px;color:#fff;text-shadow:2px 2px 0 #000}
 #nl .vDd button.on{color:#ffc107}
-#nl .vGr{position:absolute;left:520px;top:92px;width:650px;height:888px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overflow-anchor:none;touch-action:pan-y;scrollbar-width:none}
+#nl .vGr{position:absolute;left:520px;top:92px;width:650px;height:888px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overflow-anchor:none;touch-action:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;pointer-events:auto}
 #nl .vGr::-webkit-scrollbar{display:none}
 #nl .cfc{position:absolute;width:200px;height:200px;background:rgba(58,58,70,.8);border:4px solid rgba(92,90,106,.9);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:24px;text-align:center;padding:0 0 12px;color:#fff;text-shadow:2px 2px 0 #000}
 #nl .cfc.on{border-color:#ffc107}
@@ -3133,6 +3133,15 @@ function pfAct(a){let m;
 window.NLOPENPF=function(id,n){id=String(id);if(n)(window.__pfN=window.__pfN||{})[id]=String(n).toUpperCase();try{pfAct('pfv:'+id)}catch(e){}};window.NLGETMYAV=function(){return MYAV};
 function pg(id){if(id!=='nlCf'){window.__pv102=0;window.__pvM=0;window.__pvEm=0}if(id!=='nlSr')window.NLHIDEME=false;if(id!=='nlCf'&&V.cf.em)emMode(false,'cf');if(id!=='nlLj'&&V.lj.em)emMode(false,'lj');['nlRk','nlPl','nlAl','nlCf','nlLj','nlAf','nlPf','nlSr','nlGl','nlIn'].forEach(k=>{const e=$(k);e.style.display=k===id?'block':'none'});const v=id==='nlCf'||id==='nlLj'||id==='nlAf'||id==='nlPf'||id==='nlSr'||id==='nlGl';window.NLPF=id==='nlPf'?(PF.who||null):null;window.NLCF=id==='nlPf'?2:(id==='nlCf'||id==='nlLj'||id==='nlSr')?1:0;nl.classList.toggle('cfo',v);fit();if(id==='nlPl'){try{NLTOP([NLTOPME()]);window.__topLoad&&__topLoad()}catch(e){}}if(id==='nlPf'){pfPaint()}else if(id==='nlAf'){afPaint()}else if(id==='nlGl'){gdPaint()}else if(id==='nlIn'){inPaint()}else if(id==='nlSr'){srPaint()}else if(v){const P=id==='nlCf'?'cf':'lj';$(P+'Dd').style.display='none';vPaint(P)}else applyEq();if((id==='nlCf'||id==='nlLj'||id==='nlSr')&&window.__BLOX_ACCOUNT_READY&&window.__bloxSyncGameState){window.__bloxSyncGameState().then(function(r){if(!r||r.ok!==true||$(id).style.display!=='block')return;if(id==='nlSr')srPaint();else{const P=id==='nlCf'?'cf':'lj';vPaint(P);if(V[P].em)emPaint(P)}}).catch(function(e){console.warn('Inventário do servidor: atualização da tela falhou',e)})}}
 /* Raridades usam somente o click delegado do Cofre/Loja; duplicar o handler fazia abrir e fechar no mesmo toque. */
+/* A página usa touch-action:none para os controles do jogo. A grade do Cofre rola por arraste próprio, compensando a escala CSS do layout mobile; sem recriar a grade em cada movimento. */
+function wireVaultGridScroll(el){if(!el||el.dataset.dragScrollReady==='v38')return;el.dataset.dragScrollReady='v38';let d=null,suppressClick=false;el.style.touchAction='none';el.style.pointerEvents='auto';
+ el.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;d={id:e.pointerId,y:e.clientY,top:el.scrollTop,moved:false};},{passive:true});
+ el.addEventListener('pointermove',function(e){if(!d||e.pointerId!==d.id)return;const dy=e.clientY-d.y;if(!d.moved&&Math.abs(dy)<6)return;d.moved=true;e.preventDefault();const rect=el.getBoundingClientRect(),scale=rect.height/(el.offsetHeight||rect.height)||1;el.scrollTop=d.top-dy/scale;try{if(!el.hasPointerCapture(e.pointerId))el.setPointerCapture(e.pointerId)}catch(_){}});
+ const end=function(e){if(!d||e.pointerId!==d.id)return;if(d.moved){suppressClick=true;setTimeout(function(){suppressClick=false},120)}d=null};
+ ['pointerup','pointercancel','lostpointercapture'].forEach(function(k){el.addEventListener(k,end)});
+ el.addEventListener('click',function(e){if(!suppressClick)return;e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation()},true);
+}
+['cfGr','ljGr'].forEach(function(id){wireVaultGridScroll($(id))});
 nl.querySelectorAll('.pg,.rmp').forEach(e=>e.addEventListener('pointerdown',ev=>ev.stopPropagation()));
 function rkRefresh(){const open=['nlRk','nlPl','nlAl','nlCf','nlLj','nlAf','nlPf','nlSr','nlGl','nlIn'].find(k=>$(k).style.display==='block');nl.querySelectorAll('.pg:not(#nlCf):not(#nlLj):not(#nlAf):not(#nlPf):not(#nlSr):not(#nlGl):not(#nlIn)').forEach(e=>e.remove());nl.querySelector('#nlT').insertAdjacentHTML('beforebegin',PAGESF());nl.querySelectorAll('.pg:not(#nlCf):not(#nlLj):not(#nlAf):not(#nlPf):not(#nlSr):not(#nlGl):not(#nlIn)').forEach(e=>e.addEventListener('pointerdown',ev=>ev.stopPropagation()));$('nlRb').innerHTML=rbadge(RK[MY.i],72);fit();if(open)pg(open)}
 // vitória (1v1 ou 2v2) = +40 pontos · derrota = -20 (nunca abaixo de 0) · a cada 100 pontos sobe de patente e ganha a recompensa dela
