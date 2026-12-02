@@ -17,6 +17,7 @@ class RootCandidateSafetyTests(unittest.TestCase):
         cls.guard = (ROOT / 'dev/dev-network-guard.js').read_text(encoding='utf-8')
         cls.sql = (ROOT / 'supabase/migrations/20261202075100_minimal_authoritative_ops.sql').read_text(encoding='utf-8')
         cls.e2e = (ROOT / 'supabase/tests/web_first_playable.mjs').read_text(encoding='utf-8')
+        cls.local_auth = (ROOT / 'dev/local-test-auth.js').read_text(encoding='utf-8')
 
     def test_root_html_parses_and_local_network_guard_precedes_game_runtime(self):
         parser = RootSafetyParser(); parser.feed(self.html); parser.close()
@@ -52,6 +53,7 @@ class RootCandidateSafetyTests(unittest.TestCase):
         self.assertIn("#bloxOnlineRuntime", self.e2e)
         self.assertIn('houve requisição a backend remoto', self.e2e)
         self.assertIn("'http://127.0.0.1:3000/dev/local-test-auth.js'", self.e2e)
+        self.assertIn("permits(w.__BLOXFIRE_LOCAL_SUPABASE_URL || 'http://127.0.0.1:54321', 'GET')", self.local_auth)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
