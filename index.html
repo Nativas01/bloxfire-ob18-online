@@ -6,8 +6,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="69"/>
-<meta content="BLOXFIRE OB18 · V69: submitted Gloo Wall silhouette, subtle voxel conversion; existing gameplay collision preserved." name="mf-notes"/>
+<meta name="mf-version" content="70"/>
+<meta content="BLOXFIRE OB18 · V70: refined Gloo Wall surface/collision, corrected default facing; founder-only invert option." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){window.__ALPEX_OFFLINE=false;window.MF_OFFLINE=false;window.MF_ONLINE_AVAILABLE=true;})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -1370,6 +1370,17 @@ cfg.innerHTML='<div class="stage"><div class="sbg"></div>'
  +'<button class="cb sq" id="fv-p" style="'+S(1546,31,64,64)+'">+</button></div>'
  +'</div></div>';
 document.body.appendChild(cfg);
+// Orientação alternativa do gelo: exposta apenas com sessão Google e perfil BLOX ID 00000001 autenticado no servidor.
+const FOUNDER_ICE_KEY='mc_founder_gloo_invert_v1';let founderIceInvert=false;
+try{founderIceInvert=JSON.parse(localStorage.getItem(FOUNDER_ICE_KEY)||'false')===true}catch(e){}
+window.__isBloxFounderAccount=()=>{try{const u=window.__googleUser&&window.__googleUser(),p=window.__BLOX_PROFILE;return !!(window.__BLOX_ACCOUNT_READY===true&&u&&u.provider==='google'&&u.id&&p&&String(p.account_uuid)===String(u.id)&&String(p.blox_id)==='00000001')}catch(e){return false}};
+window.__glooWallInvertSetting=()=>!!(window.__isBloxFounderAccount&&window.__isBloxFounderAccount()&&founderIceInvert);
+const glooOptHost=cfg.querySelector('#pg-gfx>.sbox');
+if(glooOptHost){const glooOpt=document.createElement('button');glooOpt.id='gloo-founder-invert';glooOpt.type='button';glooOpt.className='cb';glooOpt.setAttribute('aria-pressed','false');glooOpt.title='Alterna somente a orientação visual da parede de gelo';glooOpt.style.cssText='position:absolute;left:calc(var(--k)*980);top:calc(var(--k)*42);width:calc(var(--k)*650);height:calc(var(--k)*78);display:none;font-size:calc(var(--k)*24);padding:0 10px';glooOptHost.appendChild(glooOpt);
+ const paintFounderIce=()=>{const owner=!!(window.__isBloxFounderAccount&&window.__isBloxFounderAccount());glooOpt.style.display=owner?'block':'none';glooOpt.textContent=founderIceInvert?'GELO INVERTIDO: LIGADO':'GELO INVERTIDO: DESLIGADO';glooOpt.setAttribute('aria-pressed',founderIceInvert?'true':'false')};
+ glooOpt.addEventListener('click',()=>{if(!window.__isBloxFounderAccount())return;founderIceInvert=!founderIceInvert;try{localStorage.setItem(FOUNDER_ICE_KEY,JSON.stringify(founderIceInvert))}catch(e){}paintFounderIce()});
+ window.addEventListener('blox-auth-ready',paintFounderIce);window.addEventListener('blox-auth-cleared',paintFounderIce);window.__paintFounderIceOption=paintFounderIce;paintFounderIce();
+}
 // ---------- RESGATAR CÓDIGO (etapa 1) ----------
 {const stg=cfg.querySelector('.stage');
  stg.insertAdjacentHTML('beforeend','<button class="cb s" id="c-rc" style="'+S(38,246,398,86,'font-size:calc(var(--k)*30)')+'">RESGATAR CÓDIGO</button>'
@@ -1459,7 +1470,7 @@ function paintGfx(){['suave','padrao','ultra'].forEach(g=>{$('gb-'+g).classList.
 cfg.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{applyGfx(e.dataset.g);sv('mc_gfx',GFX.lvl);paintGfx()});
 
 // ---------- ABAS ----------
-function showMain(m){tabMain=m;$('pg-game').style.display=m==='game'?'block':'none';$('pg-gfx').style.display=m==='gfx'?'block':'none';
+function showMain(m){tabMain=m;window.__paintFounderIceOption&&window.__paintFounderIceOption();$('pg-game').style.display=m==='game'?'block':'none';$('pg-gfx').style.display=m==='gfx'?'block':'none';
  $('c-t1').classList.toggle('y',m==='game');$('c-t2').classList.toggle('y',m==='gfx');if(m==='gfx'){paintGfx();lmPaint();ksPaint();fwPaint()}else showSub(tabSub)}
 function showSub(s){tabSub=s;$('sub-hud').style.display=s==='hud'?'block':'none';$('sub-sens').style.display=s==='sens'?'block':'none';
  $('s-hud').classList.toggle('w',s==='hud');$('s-sens').classList.toggle('w',s==='sens');
@@ -1560,7 +1571,7 @@ function netPaint(){const st=$('n-st');if(!st)return;const N=window.__net||{on:f
 window.__netPaint=netPaint;netPaint();
 
 // ---------- ABRIR / FECHAR MENU ----------
-function openCfg(){CFG.open=true;keyShow=false;paintKey();setK();netPaint();$('cfg').classList.add('on');$('c-out').style.display=$('c-acc').style.display=(state==='lobby')?'flex':'none';$('c-lob').style.display=(state==='game')?'flex':'none';showMain(tabMain)}
+function openCfg(){CFG.open=true;keyShow=false;paintKey();setK();netPaint();window.__paintFounderIceOption&&window.__paintFounderIceOption();$('cfg').classList.add('on');$('c-out').style.display=$('c-acc').style.display=(state==='lobby')?'flex':'none';$('c-lob').style.display=(state==='game')?'flex':'none';showMain(tabMain)}
 function closeCfg(){CFG.open=false;$('cfg').classList.remove('on');
  fireHeld=false;fireId2=null;fireB2.classList.remove('on');fireB.classList.remove('on');jx=jy=0;jid=null;try{knob.style.transform=''}catch(e){}cid=null}
 $('c-back').onclick=closeCfg;$('c-x').onclick=closeCfg;
@@ -4672,20 +4683,20 @@ function glooTex(){const img=new Image(),t=new THREE.Texture(img);img.onload=()=
 /* Gloo Wall silhouette adapted from “GLOO WALL free fire” by DBDIEL.
    Source: https://sketchfab.com/3d-models/gloo-wall-free-fire-326f47e64ce844a18fcf163ebdd31d9f
    License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
-   Surface voxelized offline at fine resolution; current GLOO_CUBES remains the collision authority. */
+   Surface voxelized from the submitted GLB; its silhouette also drives the compact collision envelope. */
 function glooGeoGet(){if(glooGeo)return glooGeo;
   const SX=.0656,SY=.075,cols=[];
-  // Keep the existing collision slices exactly tied to the original gameplay geometry.
-  for(const [ox,oy,oz,w,h,d] of GLOO_CUBES){
-    const xa=ox*SX,xb=(ox+w)*SX,za=(oz-.5)*SX,zb=(oz+d-.5)*SX;
-    cols.push({xa,xb,za,zb,h:h*SY});
-  }
-  // Fine voxel shell derived from the submitted GLB; dimensions match the existing wall envelope.
-  const NX=42,NY=24,NZ=9,DX=0.1000000,DY=0.1000000,DZ=0.094755556;
+  const NX=84,NY=48,NZ=18,DX=0.050000000,DY=0.050000000,DZ=0.047377778;
   const raw=atob('AAABAgQIAAAAAAAAAAAAAAAAgAABAAAAAAAAgIABBw4cGDBggAABAgAAMHDgwIABAgQIAAAAwICBBw8cODBgwIABAwYMOHDg4MABAwYMGAAA4MCBAw8eHDhw4MCBAwcOHDhw4MCBAwMODBAA4ODBgwcPHjx48ODBgwcPHjx48ODBgQMGBAAAcODBgwcPHjw4cODAgQMHDhw4cODAgQMHBgwAePDgwYMHDx48ePDgwYMHDx48eHDgwAEDBgwIOHDgwIEDBw4cOHDgwIEDBw4cOHDgwIEDAwYAOHDg4MGDBw8ePDhw4MCBBw8eHDhw4MCBAwcEHDhw4MCBAwcOHDhw4MCBAwcOHDhw4MCAAQMADBx48ODBgwMHDhw4cODAgQMHDhw4cODAAAEADBw4cODAgQMHDhw4cODAgQMHDhw4MGDAAAAABhw4cODAgQMHDhw4cODAgQMDBgwYMGBAgAAABgwYcODAgYMDBw4cOHDgwIEDBw4cOHBggAAABgwcOHDAwYEDBw4cOHDgwIEDBw4MGDBgwAAABg4cOHDgwIEDBw4cOHDgwIEDBwYMGDBgwAAABw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgQIAAAw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgQAAAAw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgQAAAAw4cOHDgwIEDBw4cOHDgwIEBAwYMGDBgAAAAAw4cOHDgwIEDBw4cOHDgwIEBAwYMGDBgAAAABw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgwAAABw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgwAAABw4cOHDgwIEDBw4cOHDgwIEDAwYMGDAgQAAABw4cOHDgwIEDBw4cOHDgwIEDBwYMGDBAAAAABw4cOHDgwIEDBw4cOHDgwIEDBw4MGDBAgAAABgwYMGDgwIEDBw4YMGDAgAEDBg4cECBAgAAABgwYMGDAgIEDBgwYMGDAgAEDBgwYMGDAgAEBBhw4cODAgQEHDhwYMGDAgAEDBgwYMGDAgAEABhw4cODAgQMHDhw4cODAgQMHDhw4cODAAQEADhx48ODBgQMHDhw4YODAgQMHDhw4cMCAAQEADDhw4MCBAwcPHDhw4MCBAwcOHDgwYMCAAQAAHDjw4MGDAwcOHDhw4MCBAwcOHDhw4MABAwIAGHDgwIEDBw4ePHjw4MGDBw8ePHjgwIABAwQAMHDgwIMHDx48ePDgwYEDBw4cOHDgwIEDBwwAMPDAgQMHDh48ePDgwYMHDxw8ePDgwQEDBgwAYODAgQcPDhw4cODAgQMHDhw4cODAgQMHDhwQYODBgwcPHjx48ODAgQMGHjx48ODAgQMHDBgAQMCBAwcOHDhw4MCBAwcOHDhw4MCBAwMGDBAAQICBAwcOHDhw4MABAwYMGDBgwIABAwIECAAAAIABAwYMGDBgwAABAwYMGDBgwAABAAIAAAAAAAAAAgQIEAAAAAAAAAAAACAAAAAAAAAAAAAA'),packed=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)packed[i]=raw.charCodeAt(i);
   const solid=(x,y,z)=>{if(x<0||y<0||z<0||x>=NX||y>=NY||z>=NZ)return false;const n=(x*NY+y)*NZ+z;return (packed[n>>3]&(1<<(n&7)))!==0};
-  const P=[],N=[],C=[],I=[];
+  // Compact 14-segment collision envelope follows the submitted wall's actual width, depth and top contour.
+  const X0=-2.0992;
+  for(let x=0;x<NX;x+=6){let y0=NY,y1=-1,z0=NZ,z1=-1;
+    for(let xx=x;xx<Math.min(NX,x+6);xx++)for(let y=0;y<NY;y++)for(let z=0;z<NZ;z++)if(solid(xx,y,z)){y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+    if(y1>=0)cols.push({xa:X0+x*DX,xb:X0+Math.min(NX,x+6)*DX,za:-.4264+z0*DZ,zb:-.4264+(z1+1)*DZ,y0:y0*DY,h:(y1+1)*DY});
+  }
+  const P=[],C=[],I=[],vmap=new Map();
   const F=[
     [1,0,0,[[1,0,0],[1,1,0],[1,1,1],[1,0,1]]],[-1,0,0,[[0,0,0],[0,0,1],[0,1,1],[0,1,0]]],
     [0,1,0,[[0,1,0],[0,1,1],[1,1,1],[1,1,0]]],[0,-1,0,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]],
@@ -4696,19 +4707,19 @@ function glooGeoGet(){if(glooGeo)return glooGeo;
       let base=ay>0?[.76,.91,.99]:ay<0?[.47,.70,.88]:ax!==0?[.35,.60,.81]:[.59,.83,.96];
       const seed=x*17+y*29+z*13+ax*11+ay*7+az*5,shade=1+((((seed%9)+9)%9-4)*.012);
       const col=base.map(v=>Math.min(1,v*shade));
-      const b=P.length/3;for(let j=0;j<4;j++){const v=q[j];P.push(-2.0992+(x+v[0])*DX,(y+v[1])*DY,-.4264+(z+v[2])*DZ);N.push(ax,ay,az);C.push(col[0],col[1],col[2])}I.push(b,b+1,b+2,b,b+2,b+3);
+      for(let j=0;j<4;j++){const v=q[j],gx=x+v[0],gy=y+v[1],gz=z+v[2],key=gx+','+gy+','+gz;let id=vmap.get(key);if(id===undefined){id=P.length/3;vmap.set(key,id);P.push(-2.0992+gx*DX,gy*DY,-.4264+gz*DZ);C.push(col[0],col[1],col[2])}I.push(id)}
     }
   }
   const G=new THREE.BufferGeometry();
   G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
-  G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
   G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
   G.setIndex(I);
+  G.computeVertexNormals();
   G.computeBoundingSphere();
   glooGeo={geo:G,hw:32*SX,hd:6.5*SX,h:32*SY,cols,tex:null};
   return glooGeo
 }
-const glooMatV=()=>new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,specular:0x526f85,shininess:28,transparent:true,opacity:1,side:THREE.DoubleSide,emissive:0x07131d});
+const glooMatV=()=>new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,specular:0x9ccde2,shininess:62,transparent:false,side:THREE.DoubleSide,emissive:0x0b1d29});
 const glooMat=()=>new THREE.MeshPhongMaterial({color:0xffffff,specular:0x222222,shininess:25,transparent:true,opacity:.85,side:THREE.DoubleSide,emissive:0x2a2a2a});
 let glooSh=null;
 function glooShadowMat(){if(glooSh)return glooSh;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,10,64,64,64);
@@ -4732,7 +4743,7 @@ function mkGlooWall(cx,cz,th,hx,hz,nid,send,cy){cy=+cy||0;const G=glooGeoGet(),c
  const w={m,hp:GLOO.hp,max:GLOO.hp,life:GLOO.life,h:G.h,y0:cy,fl:0,bp:0,bd:1,box:null,sp:null};if(cy>.3)sh.visible=false;   // bd = progresso da animação de construção (0→1)
  w.box={x0:cx-hx,x1:cx+hx,z0:cz-hz,z1:cz+hz};   // só o contorno geral (centro/tamanho); a colisão real são as fatias abaixo
  w.boxes=G.cols.map(c=>{const h=c.h,X=[],Z=[];for(const q of [[c.xa,c.za],[c.xa,c.zb],[c.xb,c.za],[c.xb,c.zb]]){X.push(cx+q[0]*co+q[1]*si);Z.push(cz-q[0]*si+q[1]*co)}
-  return{x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z),t:()=>cy+h,h:cy+h,y0:cy}});
+  return{x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z),t:()=>cy+h,h:cy+h,y0:cy+c.y0}});
  w.sp=null;   // sem barra de vida em cima do gelo
  for(const q of w.boxes)COL.push(q);WALLS.push(w);COLV++;
  w.nid=nid;if(send&&window.NETX&&window.__netSend)window.__netSend({k:'w',x:Math.round(cx*100)/100,y:Math.round(cy*100)/100,z:Math.round(cz*100)/100,t:th,id:nid});return w}
@@ -4799,9 +4810,10 @@ function glooPoseFloor(){   // posição/orientação do gelo: SÓ LÊ a câmera
  let cx=player.position.x+d.x*t,cz=player.position.z+d.z*t;
  cx=Math.max(-HX+hx+.2,Math.min(HX-hx-.2,cx));cz=Math.max(-HZ+hz+.2,Math.min(HZ-hz-.2,cz));
  const th=alongX?(d.z>=0?0:Math.PI):(d.x>=0?Math.PI/2:-Math.PI/2);
- return{cx,cz,cy:0,th,hx,hz}}
+ return{cx,cz,cy:0,th:glooWallYaw(th),hx,hz}}
 const _ga=new THREE.Vector3();
-function glooTh_(dx,dz){const G=glooGeoGet(),alongX=Math.abs(dz)>=Math.abs(dx);return{alongX,hx:alongX?G.hw:G.hd,hz:alongX?G.hd:G.hw,th:alongX?(dz>=0?0:Math.PI):(dx>=0?Math.PI/2:-Math.PI/2)}}
+function glooWallYaw(th){let inv=false;try{inv=!!(window.__glooWallInvertSetting&&window.__glooWallInvertSetting())}catch(e){}return th+(inv?0:Math.PI)}
+function glooTh_(dx,dz){const G=glooGeoGet(),alongX=Math.abs(dz)>=Math.abs(dx),th=alongX?(dz>=0?0:Math.PI):(dx>=0?Math.PI/2:-Math.PI/2);return{alongX,hx:alongX?G.hw:G.hd,hz:alongX?G.hd:G.hw,th:glooWallYaw(th)}}
 /* MIRA: raio do centro da tela contra chão, TETO, paredes do galpão e caixas/containers. O gelo sai onde você aponta (chão, topo de caixa, parede ou teto) */
 function glooAim(){
  const o=cam.position,d=_ga;cam.getWorldDirection(d);let best=null;
@@ -4830,9 +4842,9 @@ function glooAim(){
  return{cx,cy,cz,th:dir.th,hx,hz}}
 function glooPose(){return glooPoseFloor()}   // gelo na frente do personagem (mira livre desativada)
 function glooPvStart(){const G=glooGeoGet(),b=document.getElementById('gloo');
- const mat=new THREE.MeshBasicMaterial({color:0x3fa9ff,transparent:true,opacity:.36,depthWrite:false,side:THREE.DoubleSide});
+ const mat=new THREE.MeshBasicMaterial({color:0x55bdff,transparent:true,opacity:.29,depthWrite:false,side:THREE.DoubleSide});
  const m=new THREE.Mesh(G.geo,mat);m.renderOrder=5;m.frustumCulled=false;
- const eg=new THREE.EdgesGeometry(G.geo,40),lm=new THREE.LineBasicMaterial({color:0xb4ecff,transparent:true,opacity:.9,depthWrite:false}),ln=new THREE.LineSegments(eg,lm);ln.renderOrder=6;m.add(ln);   // contorno claro
+ const eg=new THREE.EdgesGeometry(G.geo,40),lm=new THREE.LineBasicMaterial({color:0xc7f2ff,transparent:true,opacity:.32,depthWrite:false}),ln=new THREE.LineSegments(eg,lm);ln.renderOrder=6;m.add(ln);   // contorno claro
  const pg=new THREE.PlaneGeometry(G.hw*2+1,G.hd*2+1),pm=new THREE.MeshBasicMaterial({color:0x58b8ff,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),pl=new THREE.Mesh(pg,pm);   // marca no chão
  pl.rotation.x=-Math.PI/2;pl.position.y=.22;pl.renderOrder=4;m.add(pl);
  const P=glooPose();m.position.set(P.cx,P.cy-.1,P.cz);m.rotation.y=P.th;m.scale.set(1,1,1);scene.add(m);
