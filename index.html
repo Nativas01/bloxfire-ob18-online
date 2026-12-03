@@ -6,7 +6,7 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="66"/>
+<meta name="mf-version" content="67"/>
 <meta content="BLOXFIRE OB18 · V60: mobile native inertial vault scrolling, server-validated account-local loadout, kill sound at fall start; no custom fast bar." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){window.__ALPEX_OFFLINE=false;window.MF_OFFLINE=false;window.MF_ONLINE_AVAILABLE=true;})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
@@ -797,7 +797,7 @@ function startReload(){
  const go=()=>{
   try{window.__netSend&&window.__netSend({k:'r',g:EQ})}catch(e){}
   const _xm=(EQ==='xm8'&&XS.rbuf)||null,_dg=(EQ==='deagle'&&DG.rbuf)||null;RL.map=_dg?DG.map:(_xm?XS.map:null);RL.dur=_dg?DG.rdur:(_xm?XS.rdur:RL.ref);stopBurst(true);RL.on=true;RL.wall0=performance.now();reloadB.classList.add('on');paintAmmo();wbarf.style.width='0%';
-  if(c&&(_xm||_dg||RL.buf)&&c.state==='running'){const s=c.createBufferSource();s.buffer=_xm||_dg||RL.buf;if(_xm){const g=c.createGain();g.gain.value=XS.rgain;s.connect(g);g.connect(c.destination)}else s.connect(c.destination);RL.t0=c.currentTime;RL.mode='audio';RL.src=s;s.start(RL.t0)}   // início imediato, animação ancorada no relógio do áudio
+  if(c&&(_xm||_dg||RL.buf)&&c.state==='running'){const s=c.createBufferSource();s.buffer=_xm||_dg||RL.buf;if(_xm){const g=c.createGain();g.gain.value=XS.rgain;s.connect(g);g.connect(FIRE_BUS||c.destination)}else s.connect(FIRE_BUS||c.destination);RL.t0=c.currentTime;RL.mode='audio';RL.src=s;s.start(RL.t0)}   // início imediato, animação ancorada no relógio do áudio
   else{RL.mode='clock';RL.t0=performance.now()/1000}};
  if(c&&RL.buf&&c.state!=='running'){const r=c.resume();if(r&&r.then){r.then(go,go);return}}
  go()}
@@ -1363,7 +1363,7 @@ cfg.innerHTML='<div class="stage"><div class="sbg"></div>'
  +'<button class="cb sq" id="kv-m" style="'+S(590,31,64,64)+'">−</button>'
  +'<div class="trk" id="kv-t" style="'+S(690,13,800,100)+'"><div class="bar"><div class="fl"></div></div><div class="kn"></div></div>'
  +'<button class="cb sq" id="kv-p" style="'+S(1546,31,64,64)+'">+</button></div>'
- +'<div class="sbox" style="'+S(527,920,1680,126)+'"><div class="lb" style="'+S(26,43)+'">SOM DOS DISPAROS</div>'
+ +'<div class="sbox" style="'+S(527,920,1680,126)+'"><div class="lb" style="'+S(26,43)+'">SOM DAS ARMAS</div>'
  +'<div class="lb v" id="fv-v" style="'+S(430,43,130)+'"></div>'
  +'<button class="cb sq" id="fv-m" style="'+S(590,31,64,64)+'">−</button>'
  +'<div class="trk" id="fv-t" style="'+S(690,13,800,100)+'"><div class="bar"><div class="fl"></div></div><div class="kn"></div></div>'
@@ -3881,7 +3881,7 @@ fireShot=function(){if(AR.on&&(BAR.on||window.__spec||window.__rdEnd))return;con
  if(D.infinite&&TR.on){D.hp=D.max;D.fg.scale.x=1}else if(!D.test){if(D.remote&&D.arena&&D.hp>0&&D.hp-dmg<=0)window.__killTs=window.__srvNow();if(D.arena&&!D.dead&&window.MST){if(D.remote&&D.hp<=0){}else{MST.d+=(D.remote?Math.min(dmg,D.hp):dmg);if(D.hp-dmg<=0)MST.k++}}D.hp=Math.max(0,D.hp-dmg);D.fg.scale.x=D.hp/D.max;if(D.hp<=0&&!D.remote){if(!D.dead&&D.st)D.st.d++;D.dead=true;D.t=0;D.bar.visible=false;if(D.arena)checkEnd()}}};
 /* ===== SOCO (sem arma): ataque de alcance curto + animação do braço + dano nos inimigos/gelo; sincroniza pelo mesmo caminho dos tiros (hp -> Firebase) ===== */
 function punchOk(){try{return (TR.on||AR.on)&&EQ==='fist'&&window.__gst==='game'&&!window.__spec&&!window.__drone&&!window.__rdEnd&&!window.__glooHand&&!window.__WATCH&&!BAR.on&&!(AR.on&&(AR.end||PHP<=0))}catch(e){return false}}
-function punchSnd(){const c=RL.ctx;if(!c||c.state!=='running')return;const n=(c.sampleRate*.09)|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=c.createGain();g.gain.value=.5;s.connect(f);f.connect(g);g.connect(c.destination);s.start()}
+function punchSnd(){const c=RL.ctx;if(!c||c.state!=='running')return;const n=(c.sampleRate*.09)|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=c.createGain();g.gain.value=.5;s.connect(f);f.connect(g);g.connect(window.__snd&&window.__snd.FIRE_BUS||c.destination);s.start()}
 function doPunch(){
  punchT=PUNCH.dur;punchSide^=1;try{punchSnd()}catch(e){}
  const d=new THREE.Vector3();cam.getWorldDirection(d);d.y=0;if(d.lengthSq()<1e-6)return;d.normalize();
@@ -4148,7 +4148,7 @@ function npcSnd(F,kind,W){try{const S=window.__snd;if(!S)return;const EQW=W||F.w
  const dx=F.g.position.x-player.position.x,dz=F.g.position.z-player.position.z,d=Math.hypot(dx,dz);
  const v=d<=4?1:Math.pow(Math.max(0,1-(d-4)/38),2);if(v<.01)return;
  const dg=EQW==='deagle'&&S.DG.buf&&S.DG.rbuf,buf=kind==='r'?(dg?S.DG.rbuf:S.RL.buf):(dg?S.DG.buf:S.SH.buf);if(!buf)return;
- const t=c.currentTime,s=c.createBufferSource(),g=c.createGain(),base=kind==='r'?1:(dg?S.DG.gain:S.SH.gain),out=kind==='s'&&S.FIRE_BUS?S.FIRE_BUS:c.destination;s.buffer=buf;g.gain.setValueAtTime(base*v,t);
+ const t=c.currentTime,s=c.createBufferSource(),g=c.createGain(),base=kind==='r'?1:(dg?S.DG.gain:S.SH.gain),out=S.FIRE_BUS||c.destination;s.buffer=buf;g.gain.setValueAtTime(base*v,t);
  if(c.createStereoPanner){const pn=c.createStereoPanner(),y=S.yaw();pn.pan.value=Math.max(-.85,Math.min(.85,(dx*Math.cos(y)-dz*Math.sin(y))/(d||1)*.85));s.connect(g);g.connect(pn);pn.connect(out)}else{s.connect(g);g.connect(out)}
  if(kind==='r')s.start(t);
  else if(!dg)return;
