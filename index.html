@@ -6,8 +6,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="68"/>
-<meta content="BLOXFIRE OB18 · V60: mobile native inertial vault scrolling, server-validated account-local loadout, kill sound at fall start; no custom fast bar." name="mf-notes"/>
+<meta name="mf-version" content="69"/>
+<meta content="BLOXFIRE OB18 · V69: submitted Gloo Wall silhouette, subtle voxel conversion; existing gameplay collision preserved." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){window.__ALPEX_OFFLINE=false;window.MF_OFFLINE=false;window.MF_ONLINE_AVAILABLE=true;})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -4669,20 +4669,46 @@ const GLOO_CUBES=[[-26,1,-1,4,32,5,0,0,0],[22,1,-1,4,32,5,0,0,1],[-29,1,-3,4,32,
 function glooTex(){const img=new Image(),t=new THREE.Texture(img);img.onload=()=>{t.needsUpdate=true};img.src=GLOO_TEX_URL;
  t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;
  if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return t}
+/* Gloo Wall silhouette adapted from “GLOO WALL free fire” by DBDIEL.
+   Source: https://sketchfab.com/3d-models/gloo-wall-free-fire-326f47e64ce844a18fcf163ebdd31d9f
+   License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+   Surface voxelized offline at fine resolution; current GLOO_CUBES remains the collision authority. */
 function glooGeoGet(){if(glooGeo)return glooGeo;
-  const SX=.0656,SY=.075,ZC=.5,TW=128,TH=40,P=[],N=[],U=[],cols=[];   // escala: 64 px de largura = 4,2 m · 32 px de altura = 2,4 m
-  for(const [ox,oy,oz,w,h,d,u0,v0,mir] of GLOO_CUBES){
-   const g=new THREE.BoxGeometry(w*SX,h*SY,d*SX).toNonIndexed(),uv=g.attributes.uv.array;
-   // ordem das faces do BoxGeometry: +x, -x, +y, -y, +z, -z  ->  retângulos do layout de UV do Bedrock
-   const R=[[u0+d+w,v0+d,d,h],[u0,v0+d,d,h],[u0+d,v0,w,d],[u0+d+w,v0,w,d],[u0+2*d+w,v0+d,w,h],[u0+d,v0+d,w,h]];
-   for(let f=0;f<6;f++){const [ru,rv,rw,rh]=R[f];for(let k=0;k<6;k++){const i=(f*6+k)*2;let uu=uv[i],vv=uv[i+1];if(mir)uu=1-uu;uv[i]=(ru+uu*rw)/TW;uv[i+1]=1-(rv+(1-vv)*rh)/TH}}
-   const xa=ox*SX,xb=(ox+w)*SX,za=(oz-ZC)*SX,zb=(oz+d-ZC)*SX,y0=0,y1=h*SY;
-   g.translate((xa+xb)/2,(y0+y1)/2,(za+zb)/2);
-   P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);U.push(...uv);cols.push({xa,xb,za,zb,h:y1})}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
-  glooGeo={geo:G,hw:32*SX,hd:6.5*SX,h:32*SY,cols,tex:glooTex()};
-  return glooGeo}
-const glooMatV=()=>new THREE.MeshPhongMaterial({color:0xffffff,map:glooGeoGet().tex,specular:0x222222,shininess:25,transparent:true,opacity:1,side:THREE.DoubleSide,emissive:0x2a2a2a});
+  const SX=.0656,SY=.075,cols=[];
+  // Keep the existing collision slices exactly tied to the original gameplay geometry.
+  for(const [ox,oy,oz,w,h,d] of GLOO_CUBES){
+    const xa=ox*SX,xb=(ox+w)*SX,za=(oz-.5)*SX,zb=(oz+d-.5)*SX;
+    cols.push({xa,xb,za,zb,h:h*SY});
+  }
+  // Fine voxel shell derived from the submitted GLB; dimensions match the existing wall envelope.
+  const NX=42,NY=24,NZ=9,DX=0.1000000,DY=0.1000000,DZ=0.094755556;
+  const raw=atob('AAABAgQIAAAAAAAAAAAAAAAAgAABAAAAAAAAgIABBw4cGDBggAABAgAAMHDgwIABAgQIAAAAwICBBw8cODBgwIABAwYMOHDg4MABAwYMGAAA4MCBAw8eHDhw4MCBAwcOHDhw4MCBAwMODBAA4ODBgwcPHjx48ODBgwcPHjx48ODBgQMGBAAAcODBgwcPHjw4cODAgQMHDhw4cODAgQMHBgwAePDgwYMHDx48ePDgwYMHDx48eHDgwAEDBgwIOHDgwIEDBw4cOHDgwIEDBw4cOHDgwIEDAwYAOHDg4MGDBw8ePDhw4MCBBw8eHDhw4MCBAwcEHDhw4MCBAwcOHDhw4MCBAwcOHDhw4MCAAQMADBx48ODBgwMHDhw4cODAgQMHDhw4cODAAAEADBw4cODAgQMHDhw4cODAgQMHDhw4MGDAAAAABhw4cODAgQMHDhw4cODAgQMDBgwYMGBAgAAABgwYcODAgYMDBw4cOHDgwIEDBw4cOHBggAAABgwcOHDAwYEDBw4cOHDgwIEDBw4MGDBgwAAABg4cOHDgwIEDBw4cOHDgwIEDBwYMGDBgwAAABw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgQIAAAw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgQAAAAw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgQAAAAw4cOHDgwIEDBw4cOHDgwIEBAwYMGDBgAAAAAw4cOHDgwIEDBw4cOHDgwIEBAwYMGDBgAAAABw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgwAAABw4cOHDgwIEDBw4cOHDgwIEDAwYMGDBgwAAABw4cOHDgwIEDBw4cOHDgwIEDAwYMGDAgQAAABw4cOHDgwIEDBw4cOHDgwIEDBwYMGDBAAAAABw4cOHDgwIEDBw4cOHDgwIEDBw4MGDBAgAAABgwYMGDgwIEDBw4YMGDAgAEDBg4cECBAgAAABgwYMGDAgIEDBgwYMGDAgAEDBgwYMGDAgAEBBhw4cODAgQEHDhwYMGDAgAEDBgwYMGDAgAEABhw4cODAgQMHDhw4cODAgQMHDhw4cODAAQEADhx48ODBgQMHDhw4YODAgQMHDhw4cMCAAQEADDhw4MCBAwcPHDhw4MCBAwcOHDgwYMCAAQAAHDjw4MGDAwcOHDhw4MCBAwcOHDhw4MABAwIAGHDgwIEDBw4ePHjw4MGDBw8ePHjgwIABAwQAMHDgwIMHDx48ePDgwYEDBw4cOHDgwIEDBwwAMPDAgQMHDh48ePDgwYMHDxw8ePDgwQEDBgwAYODAgQcPDhw4cODAgQMHDhw4cODAgQMHDhwQYODBgwcPHjx48ODAgQMGHjx48ODAgQMHDBgAQMCBAwcOHDhw4MCBAwcOHDhw4MCBAwMGDBAAQICBAwcOHDhw4MABAwYMGDBgwIABAwIECAAAAIABAwYMGDBgwAABAwYMGDBgwAABAAIAAAAAAAAAAgQIEAAAAAAAAAAAACAAAAAAAAAAAAAA'),packed=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)packed[i]=raw.charCodeAt(i);
+  const solid=(x,y,z)=>{if(x<0||y<0||z<0||x>=NX||y>=NY||z>=NZ)return false;const n=(x*NY+y)*NZ+z;return (packed[n>>3]&(1<<(n&7)))!==0};
+  const P=[],N=[],C=[],I=[];
+  const F=[
+    [1,0,0,[[1,0,0],[1,1,0],[1,1,1],[1,0,1]]],[-1,0,0,[[0,0,0],[0,0,1],[0,1,1],[0,1,0]]],
+    [0,1,0,[[0,1,0],[0,1,1],[1,1,1],[1,1,0]]],[0,-1,0,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]],
+    [0,0,1,[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]],[0,0,-1,[[0,0,0],[0,1,0],[1,1,0],[1,0,0]]]
+  ],TRI=[0,1,2,0,2,3];
+  for(let x=0;x<NX;x++)for(let y=0;y<NY;y++)for(let z=0;z<NZ;z++){if(!solid(x,y,z))continue;
+    for(const [ax,ay,az,q] of F){if(solid(x+ax,y+ay,z+az))continue;
+      let base=ay>0?[.76,.91,.99]:ay<0?[.47,.70,.88]:ax!==0?[.35,.60,.81]:[.59,.83,.96];
+      const seed=x*17+y*29+z*13+ax*11+ay*7+az*5,shade=1+((((seed%9)+9)%9-4)*.012);
+      const col=base.map(v=>Math.min(1,v*shade));
+      const b=P.length/3;for(let j=0;j<4;j++){const v=q[j];P.push(-2.0992+(x+v[0])*DX,(y+v[1])*DY,-.4264+(z+v[2])*DZ);N.push(ax,ay,az);C.push(col[0],col[1],col[2])}I.push(b,b+1,b+2,b,b+2,b+3);
+    }
+  }
+  const G=new THREE.BufferGeometry();
+  G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+  G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+  G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
+  G.setIndex(I);
+  G.computeBoundingSphere();
+  glooGeo={geo:G,hw:32*SX,hd:6.5*SX,h:32*SY,cols,tex:null};
+  return glooGeo
+}
+const glooMatV=()=>new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,specular:0x526f85,shininess:28,transparent:true,opacity:1,side:THREE.DoubleSide,emissive:0x07131d});
 const glooMat=()=>new THREE.MeshPhongMaterial({color:0xffffff,specular:0x222222,shininess:25,transparent:true,opacity:.85,side:THREE.DoubleSide,emissive:0x2a2a2a});
 let glooSh=null;
 function glooShadowMat(){if(glooSh)return glooSh;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,10,64,64,64);
