@@ -6,7 +6,7 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="65"/>
+<meta name="mf-version" content="66"/>
 <meta content="BLOXFIRE OB18 · V60: mobile native inertial vault scrolling, server-validated account-local loadout, kill sound at fall start; no custom fast bar." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){window.__ALPEX_OFFLINE=false;window.MF_OFFLINE=false;window.MF_ONLINE_AVAILABLE=true;})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
@@ -761,7 +761,7 @@ function decDG(src,key,c){const bs=atob(src.split(',')[1]),u=new Uint8Array(bs.l
  const ok=x=>{DG[key]=x},bad=e=>console.warn('som deagle',e);const p=c.decodeAudioData(u.buffer,ok,bad);if(p&&p.catch)p.catch(bad)}
 function loadDeagleSnd(){const c=RL.ctx;if(!c||DG.busy)return;DG.busy=true;decDG(DG.src,'buf',c);decDG(DG.rsrc,'rbuf',c)}
 try{loadDeagleSnd()}catch(e){}
-let FIRE_VOL=100;try{const q=JSON.parse(localStorage.getItem('mc_firevol')||'null');if(typeof q==='number'&&q>=0&&q<=100)FIRE_VOL=Math.round(q)}catch(e){}
+let FIRE_VOL=100;try{if(localStorage.getItem('mc_v53_audio_restore')==='1'){const q=JSON.parse(localStorage.getItem('mc_firevol')||'null');if(typeof q==='number'&&q>=0&&q<=100)FIRE_VOL=Math.round(q)}else{sv('mc_firevol',100);localStorage.setItem('mc_v53_audio_restore','1')}}catch(e){}
 const FIRE_BUS=RL.ctx?RL.ctx.createGain():null;if(FIRE_BUS){FIRE_BUS.gain.value=Math.pow(FIRE_VOL/100,1.6);FIRE_BUS.connect(RL.ctx.destination)}
 function setFireVol(v){FIRE_VOL=Math.max(0,Math.min(100,Math.round(+v||0)));try{localStorage.setItem('mc_firevol',JSON.stringify(FIRE_VOL))}catch(e){}try{if(FIRE_BUS&&RL.ctx)FIRE_BUS.gain.setTargetAtTime(Math.pow(FIRE_VOL/100,1.6),RL.ctx.currentTime,.03)}catch(e){}return FIRE_VOL}
 window.__fireSound={setVol:setFireVol,getVol:()=>FIRE_VOL};
