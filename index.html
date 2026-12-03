@@ -6,8 +6,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="61"/>
-<meta content="BLOXFIRE OB18 · V61: kill audio from original MP3 trimmed at measured 68 ms attack onset; immediate one-shot at fall transition, no anticipation." name="mf-notes"/>
+<meta name="mf-version" content="62"/>
+<meta content="BLOXFIRE OB18 · V62: keep original kill-audio trim and trigger only on confirmed death; separate normal/infinite training bots for clear target selection." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){window.__ALPEX_OFFLINE=false;window.MF_OFFLINE=false;window.MF_ONLINE_AVAILABLE=true;})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -3805,7 +3805,7 @@ function applyTrainingSkin(d){if(!d||d.skinObj||!P.cabeca||!player.children.leng
  model.traverse(o=>{if(o.name==='braco_direito'||o.name==='braco_esquerdo')o.rotation.set(0,0,0);if(o.isMesh){o.castShadow=true;o.material=Array.isArray(o.material)?o.material.map(m=>{const q=m.clone();q.map=TRBOT_TEX;q.color&&q.color.set(0xffffff);q.alphaTest=.5;q.transparent=false;q.depthWrite=true;q.needsUpdate=true;d.mats.push(q);return q}):(()=>{const q=o.material.clone();q.map=TRBOT_TEX;q.color&&q.color.set(0xffffff);q.alphaTest=.5;q.transparent=false;q.depthWrite=true;q.needsUpdate=true;d.mats.push(q);return q})()}});
  d.body.forEach(o=>o.visible=false);d.g.add(model);d.skinObj=model;d.infinite=!!d.infinite;
  }catch(e){console.warn('skin dos bots de treino',e)}}
-const DUM=[mkD(-.84,0x2a3b22,false,-12,false),mkD(.84,0x2a3b22,false,-12,true)];
+const DUM=[mkD(-2.4,0x2a3b22,false,-12,false),mkD(2.4,0x2a3b22,false,-12,true)];
 let PLS=1;function measure(){try{player.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(P.cabeca||player),h=b.max.y-player.position.y;if(h>.8&&h<4)PLS=Math.max(.6,Math.min(1.6,h/2.11))}catch(e){}}
 function reset(){measure();DUM.forEach(d=>{applyTrainingSkin(d);d.__bloxFallSoundPlayed=false;d.s=PLS;d.g.scale.setScalar(PLS);d.hp=d.max;d.dead=false;d.g.rotation.x=0;d.g.position.y=0;d.fg.scale.x=1;d.bar.visible=false})}
 // números de dano quadrados
@@ -3878,8 +3878,8 @@ fireShot=function(){if(AR.on&&(BAR.on||window.__spec||window.__rdEnd))return;con
  if(!best){const et=TR.on?40:envT(o,d,40);if(et<40){const pt=o.clone().addScaledVector(d,et),bl0=bullets[bullets.length-1];if(bl0){const dir=pt.clone().sub(bl0.m.position),L=dir.length();if(L>.01){dir.normalize();bl0.v.copy(dir).multiplyScalar(70);bl0.m.lookAt(bl0.m.position.clone().add(dir));bl0.life=L/70}}netShot(pt);holeAt(pt)}else netShot(EP);return}
  netShot(best.p);
  const bl=bullets[bullets.length-1];if(bl){const dir=best.p.clone().sub(bl.m.position),L=dir.length();dir.normalize();bl.v.copy(dir).multiplyScalar(70);bl.m.lookAt(bl.m.position.clone().add(dir));bl.life=L/70}
- const D=best.D,G=GUNS[EQ]||GUNS.ump,dmg=best.head?G.head:G.body,killed=!D.test&&!D.infinite&&!D.dead&&D.hp-dmg<=0;dmgNum(dmg,best.p,best.head);hit(best.head);D.fl=.12;window.GA&&GA.ev('hit',dmg,best.head,!!D.arena,killed);if(killed&&!D.remote)playKillAtFallStart(D);if(D.remote&&window.NETM&&window.NETX){const me=window.__killFeedIdentity?window.__killFeedIdentity():{n:(window.PERFIL&&PERFIL.nome)||'JOGADOR'};if(D.bot!=null)window.NETX.ev({k:'bh',i:D.bot,d:dmg,n:me.n,head:best.head,w:EQ,rd:RD});else if(D.pid)window.NETX.hit(D.pid,dmg,me.n,{headshot:best.head,weapon:EQ});return}if(killed&&window.__killFeedShow)window.__killFeedShow(null,window.__killFeedNameForActor(D),best.head,EQ,null,D.pid);if(killed&&!D.remote)playKillAtFallStart(D);
- if(D.infinite&&TR.on){D.hp=D.max;D.fg.scale.x=1}else if(!D.test){if(D.remote&&D.arena&&D.hp>0&&D.hp-dmg<=0)window.__killTs=window.__srvNow();if(D.arena&&!D.dead&&window.MST){if(D.remote&&D.hp<=0){}else{MST.d+=(D.remote?Math.min(dmg,D.hp):dmg);if(D.hp-dmg<=0)MST.k++}}D.hp=Math.max(0,D.hp-dmg);D.fg.scale.x=D.hp/D.max;if(D.hp<=0&&!D.remote){if(!D.dead&&D.st)D.st.d++;D.dead=true;D.t=0;D.bar.visible=false;if(D.arena)checkEnd()}}};
+ const D=best.D,G=GUNS[EQ]||GUNS.ump,dmg=best.head?G.head:G.body,killed=!D.test&&!D.infinite&&!D.dead&&D.hp-dmg<=0;dmgNum(dmg,best.p,best.head);hit(best.head);D.fl=.12;window.GA&&GA.ev('hit',dmg,best.head,!!D.arena,killed);if(D.remote&&window.NETM&&window.NETX){const me=window.__killFeedIdentity?window.__killFeedIdentity():{n:(window.PERFIL&&PERFIL.nome)||'JOGADOR'};if(D.bot!=null)window.NETX.ev({k:'bh',i:D.bot,d:dmg,n:me.n,head:best.head,w:EQ,rd:RD});else if(D.pid)window.NETX.hit(D.pid,dmg,me.n,{headshot:best.head,weapon:EQ});return}if(killed&&window.__killFeedShow)window.__killFeedShow(null,window.__killFeedNameForActor(D),best.head,EQ,null,D.pid);
+ if(D.infinite&&TR.on){D.hp=D.max;D.fg.scale.x=1}else if(!D.test){if(D.remote&&D.arena&&D.hp>0&&D.hp-dmg<=0)window.__killTs=window.__srvNow();if(D.arena&&!D.dead&&window.MST){if(D.remote&&D.hp<=0){}else{MST.d+=(D.remote?Math.min(dmg,D.hp):dmg);if(D.hp-dmg<=0)MST.k++}}D.hp=Math.max(0,D.hp-dmg);D.fg.scale.x=D.hp/D.max;if(D.hp<=0&&!D.remote){if(!D.dead&&D.st)D.st.d++;D.dead=true;playKillAtFallStart(D);D.t=0;D.bar.visible=false;if(D.arena)checkEnd()}}};
 /* ===== SOCO (sem arma): ataque de alcance curto + animação do braço + dano nos inimigos/gelo; sincroniza pelo mesmo caminho dos tiros (hp -> Firebase) ===== */
 function punchOk(){try{return (TR.on||AR.on)&&EQ==='fist'&&window.__gst==='game'&&!window.__spec&&!window.__drone&&!window.__rdEnd&&!window.__glooHand&&!window.__WATCH&&!BAR.on&&!(AR.on&&(AR.end||PHP<=0))}catch(e){return false}}
 function punchSnd(){const c=RL.ctx;if(!c||c.state!=='running')return;const n=(c.sampleRate*.09)|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=c.createGain();g.gain.value=.5;s.connect(f);f.connect(g);g.connect(c.destination);s.start()}
@@ -3896,8 +3896,8 @@ function doPunch(){
  for(const w of WALLS){const t=rayWall(o,d,w);if(t>=0&&t<=PUNCH.reach&&(!wh||t<wh.t))wh={w,t}}
  if(wh&&(!best||wh.t<best.t)){damageWall(wh.w,WALLDMG.fist||8,o.clone().addScaledVector(d,wh.t));hit(false);return}
  if(!best)return;
- const D=best.D,dmg=PUNCH.dmg,killed=!D.test&&!D.infinite&&!D.dead&&D.hp-dmg<=0;dmgNum(dmg,best.p,false);hit(false);D.fl=.12;window.GA&&GA.ev('hit',dmg,false,!!D.arena,killed);if(killed&&!D.remote)playKillAtFallStart(D);if(D.remote&&window.NETM&&window.NETX){const me=window.__killFeedIdentity?window.__killFeedIdentity():{n:(window.PERFIL&&PERFIL.nome)||'JOGADOR'};if(D.bot!=null)window.NETX.ev({k:'bh',i:D.bot,d:dmg,n:me.n,head:false,w:'fist',rd:RD});else if(D.pid)window.NETX.hit(D.pid,dmg,me.n,{headshot:false,weapon:'fist'});return}if(killed&&window.__killFeedShow)window.__killFeedShow(null,window.__killFeedNameForActor(D),false,'fist',null,D.pid);if(killed&&!D.remote)playKillAtFallStart(D);
- if(D.infinite&&TR.on){D.hp=D.max;D.fg.scale.x=1}else if(!D.test){if(D.remote&&D.arena&&D.hp>0&&D.hp-dmg<=0)window.__killTs=window.__srvNow();if(D.arena&&!D.dead&&window.MST){if(D.remote&&D.hp<=0){}else{MST.d+=(D.remote?Math.min(dmg,D.hp):dmg);if(D.hp-dmg<=0)MST.k++}}D.hp=Math.max(0,D.hp-dmg);D.fg.scale.x=D.hp/D.max;if(D.hp<=0&&!D.remote){if(!D.dead&&D.st)D.st.d++;D.dead=true;D.t=0;D.bar.visible=false;if(D.arena)checkEnd()}}}
+ const D=best.D,dmg=PUNCH.dmg,killed=!D.test&&!D.infinite&&!D.dead&&D.hp-dmg<=0;dmgNum(dmg,best.p,false);hit(false);D.fl=.12;window.GA&&GA.ev('hit',dmg,false,!!D.arena,killed);if(D.remote&&window.NETM&&window.NETX){const me=window.__killFeedIdentity?window.__killFeedIdentity():{n:(window.PERFIL&&PERFIL.nome)||'JOGADOR'};if(D.bot!=null)window.NETX.ev({k:'bh',i:D.bot,d:dmg,n:me.n,head:false,w:'fist',rd:RD});else if(D.pid)window.NETX.hit(D.pid,dmg,me.n,{headshot:false,weapon:'fist'});return}if(killed&&window.__killFeedShow)window.__killFeedShow(null,window.__killFeedNameForActor(D),false,'fist',null,D.pid);
+ if(D.infinite&&TR.on){D.hp=D.max;D.fg.scale.x=1}else if(!D.test){if(D.remote&&D.arena&&D.hp>0&&D.hp-dmg<=0)window.__killTs=window.__srvNow();if(D.arena&&!D.dead&&window.MST){if(D.remote&&D.hp<=0){}else{MST.d+=(D.remote?Math.min(dmg,D.hp):dmg);if(D.hp-dmg<=0)MST.k++}}D.hp=Math.max(0,D.hp-dmg);D.fg.scale.x=D.hp/D.max;if(D.hp<=0&&!D.remote){if(!D.dead&&D.st)D.st.d++;D.dead=true;playKillAtFallStart(D);D.t=0;D.bar.visible=false;if(D.arena)checkEnd()}}}
 (function punchTick(){requestAnimationFrame(punchTick);const n=performance.now(),dt=Math.min(.05,Math.max(0,(n-(punchTick.l||n))/1000));punchTick.l=n;
  if(punchT>0)punchT=Math.max(0,punchT-dt);
  if(!(fireHeld||K.Space)||n<punchNext||!punchOk())return;
@@ -4123,7 +4123,7 @@ function steer(F,gx,gz,dt,sp){
   if(!ok){F.side=-F.side;a+=Math.PI*.8*F.side}}
  const p=oppPush(x+Math.cos(a)*sp*dt,z+Math.sin(a)*sp*dt);
  g.position.x=p[0];g.position.z=p[1];F.x=p[0];F.z=p[1];return true}
-function hurtFighter(D,n){if(D.dead||D.remote)return;D.hp=Math.max(0,D.hp-n);D.fg.scale.x=D.hp/D.max;D.fl=.12;if(D.hp<=0){playKillAtFallStart(D);if(D.st)D.st.d++;D.dead=true;D.t=0;D.bar.visible=false;checkEnd()}}
+function hurtFighter(D,n){if(D.dead||D.remote)return;D.hp=Math.max(0,D.hp-n);D.fg.scale.x=D.hp/D.max;D.fl=.12;if(D.hp<=0){if(D.st)D.st.d++;D.dead=true;playKillAtFallStart(D);D.t=0;D.bar.visible=false;checkEnd()}}
 const botG=()=>GUNS[EQ]||GUNS.ump,botCd=()=>{const G=botG();return Math.max(.35,G.rate*(G.body>40?1.2:4))+Math.random()*.2};
 function shoot(F,T,ally){
   F.g.updateMatrixWorld(true);
@@ -4244,7 +4244,7 @@ function netRemote0(F,dt){
  if(F.dead){F.lab.visible=false;return}
  if(r.x==null){animF(F,dt,false,null);return}
  if(window.NETX&&F.bot==null&&F.skv!==(r.sk==null?99:r.sk)){F.skv=(r.sk==null?99:r.sk);try{const t=NETX.skinTex(F.skv);if(t){(F.skinMats&&F.skinMats.length?F.skinMats:F.mats).forEach(m=>{if(F.skinMats&&F.skinMats.length||m.map&&(m.map===window.SKIN_DEFTEX||m.map===F.skt)){m.map=t;if(m.color)m.color.set(0xffffff);m.needsUpdate=true}});F.skt=t}}catch(e){}}   // skin do outro jogador: aplica e REAPLICA se ele trocar
- if(r.rd===RD&&r.h!=null&&(r.h<F.hp||(r.h<=0&&!F.dead))){specDmgShow(F,F.hp-r.h);F.hp=Math.min(F.hp,r.h);F.sent=F.hp;F.fg.scale.x=F.hp/F.max;F.fl=.12;if(F.hp<=0){playKillAtFallStart(F);if(F.st)F.st.d++;F.dead=true;F.t=0;F.bar.visible=false;checkEnd();return}}   // a VÍTIMA é quem decide a morte
+ if(r.rd===RD&&r.h!=null&&(r.h<F.hp||(r.h<=0&&!F.dead))){specDmgShow(F,F.hp-r.h);F.hp=Math.min(F.hp,r.h);F.sent=F.hp;F.fg.scale.x=F.hp/F.max;F.fl=.12;if(F.hp<=0){if(F.st)F.st.d++;F.dead=true;playKillAtFallStart(F);F.t=0;F.bar.visible=false;checkEnd();return}}   // a VÍTIMA é quem decide a morte
  if(F.ally&&window.MST&&r.mk!=null){MST.ak=r.mk;MST.ad=r.md||0}
  const pl=F.bot==null;
  if(pl&&F.first&&r.buf)r.buf=r.buf.filter(e=>e.rd===RD);   // nova rodada: esquece posições da rodada anterior
@@ -4283,7 +4283,7 @@ function netWeapon(F,g,fresh){if(!F.gun)return;const prev=F.wg;F.wg=g;F.wgS=g;F.
 window.__netSend=function(o){if(!window.NETM||!window.NETX)return;o.rd=RD;NETX.ev(o)};
 function netShot2(bi,p){if(!window.NETM||!window.NETX)return;window.__netSend({k:'s',bi:bi,x:Math.round(p.x*100)/100,y:Math.round(p.y*100)/100,z:Math.round(p.z*100)/100})}
 function netShot(p){if(!window.NETM||!window.NETX||!AR.on)return;window.__lf=performance.now();window.__netSend({k:'s',x:Math.round(p.x*100)/100,y:Math.round(p.y*100)/100,z:Math.round(p.z*100)/100,g:EQ})}
-window.__hurtBot=function(i,d,info,from){const D=(window.NETM&&window.NETM.mode==='quad')?[AL,...EN].find(f=>f&&f.slot===i&&!f.remote):EN[i];if(!D||D.dead||D.remote)return;const before=D.hp;D.hp=Math.max(0,D.hp-d);D.fg.scale.x=D.hp/D.max;D.fl=.12;if(D.hp<=0){playKillAtFallStart(D);if(D.st)D.st.d++;D.dead=true;D.t=0;D.bar.visible=false;checkEnd();if(before>0&&info&&info.n){const a=String(info.n||'JOGADOR').trim().toUpperCase().slice(0,18),ai=String(from||''),b=window.__killFeedNameForActor?window.__killFeedNameForActor(D):'BOT',bi=String(D.pid||''),head=!!info.head,w=String(info.w||'ump');if(window.__killFeedShow)window.__killFeedShow(a,b,head,w,ai,bi);if(window.NETX)window.NETX.ev({k:'kf',q:'kf:'+String(window.NETM&&window.NETM.roomId||'match')+':'+String(RD)+':'+Date.now(),a:a,b:b,ai:ai,bi:bi,head:head,w:w,vk:'b:'+String(i),rd:RD})}}};
+window.__hurtBot=function(i,d,info,from){const D=(window.NETM&&window.NETM.mode==='quad')?[AL,...EN].find(f=>f&&f.slot===i&&!f.remote):EN[i];if(!D||D.dead||D.remote)return;const before=D.hp;D.hp=Math.max(0,D.hp-d);D.fg.scale.x=D.hp/D.max;D.fl=.12;if(D.hp<=0){if(D.st)D.st.d++;D.dead=true;playKillAtFallStart(D);D.t=0;D.bar.visible=false;checkEnd();if(before>0&&info&&info.n){const a=String(info.n||'JOGADOR').trim().toUpperCase().slice(0,18),ai=String(from||''),b=window.__killFeedNameForActor?window.__killFeedNameForActor(D):'BOT',bi=String(D.pid||''),head=!!info.head,w=String(info.w||'ump');if(window.__killFeedShow)window.__killFeedShow(a,b,head,w,ai,bi);if(window.NETX)window.NETX.ev({k:'kf',q:'kf:'+String(window.NETM&&window.NETM.roomId||'match')+':'+String(RD)+':'+Date.now(),a:a,b:b,ai:ai,bi:bi,head:head,w:w,vk:'b:'+String(i),rd:RD})}}};
 window.__netEv=function(e,n,from){n=n||0;if(!e)return;
  if(e.rd!=null&&e.rd>RD&&n<12){setTimeout(()=>window.__netEv(e,n+1,from),250);return}
  if(e.rd!=null&&e.rd<RD)return;
