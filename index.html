@@ -6,8 +6,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="41"/>
-<meta content="BLOXFIRE OB18 · V41: precise hair UVs preserve lower face/eyes/mask; original mask UV, scroll/rarity, account-scoped loadout." name="mf-notes"/>
+<meta name="mf-version" content="42"/>
+<meta content="BLOXFIRE OB18 · V42 draft: V38 hair UV map, original-mask pixels, native scroll, numeric rarity, account loadout backup." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){try{window.__ALPEX_OFFLINE=false;localStorage.setItem('mc_hud',JSON.stringify({BLOXCOIN:0,BLOXDIMA:0,fichas:0,CUBEFRAG:0,MAGICCUBE:0}));localStorage.setItem('mc_rank',JSON.stringify({i:0,p:0,s:3}));localStorage.setItem('mc_xp',JSON.stringify({l:1,x:0}));localStorage.setItem('mc_xphw',JSON.stringify({l:1,x:0}));localStorage.removeItem('mc_inv');localStorage.setItem('mc_eq','{}')}catch(e){console.warn('BLOXFIRE online: volatile session init failed',e)}})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -1730,7 +1730,7 @@ body.hedit #nl{display:none!important}
 #nl .vDd{position:absolute;left:520px;top:72px;width:316px;background:#3a3a46;border:4px solid rgba(60,59,74,.95);display:none;z-index:3}
 #nl .vDd button{display:block;width:100%;height:56px;text-align:left;padding:0 12px;font-size:22px;color:#fff;text-shadow:2px 2px 0 #000}
 #nl .vDd button.on{color:#ffc107}
-#nl .vGr{position:absolute;left:520px;top:92px;width:650px;height:888px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overflow-anchor:none;touch-action:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;pointer-events:auto}
+#nl .vGr{position:absolute;left:520px;top:92px;width:650px;height:888px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overflow-anchor:none;touch-action:pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch;pointer-events:auto}
 #nl .vGr::-webkit-scrollbar{display:none}
 #nl .cfc{position:absolute;width:200px;height:200px;background:rgba(58,58,70,.8);border:4px solid rgba(92,90,106,.9);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:24px;text-align:center;padding:0 0 12px;color:#fff;text-shadow:2px 2px 0 #000}
 #nl .cfc.on{border-color:#ffc107}
@@ -2397,7 +2397,7 @@ const cjOn=()=>{const it=ITEM(EQ[0]);return !!(it&&it.cj)};
 const vSrc=P=>P==='lj'?CAT.map((L,i)=>i===3?[]:L.filter(o=>!o.d&&!o.nos)):CAT.map((L,i)=>i===3?[]:L.filter(o=>o.id!==122&&!(P==='cf'&&((i===0&&(!o.cj||o.id===129))||o.id===98||o.id===123))&&(!(o.k&&o.id===DEFP(o.k)&&o.k!==5))&&(o.d||OWN.includes(o.id)||(o.k&&o.ps!=null&&OWNS(o.ps))||(window.__pv102&&o.id===102)||(window.__pvM&&o.id===109))));
 
 let LJ_CUBE=false;
-function otherPaint(P){P=P||'cf';if(P!=='cf')return;const S=V.cf,owned=OWN.includes(122),q=String(S.q||'').trim().toLowerCase(),show=owned&&(!S.rar||S.rar===3)&&(!q||'cubo mágico'.includes(q));const tabs=nl.querySelectorAll('#nlCf .cft');tabs.forEach(function(b){b.classList.toggle('sel',b.dataset.a==='cfother')});const sl=$('cfSl');if(sl)sl.style.display='none';const grid=$('cfGr'),dt=$('cfDt'),eq=$('cfEq');if(eq)eq.style.display='none';if(!grid)return;let h='';if(show){const selected=S.sel===122;h='<button class="cfc'+(selected?' on':'')+'" data-a="cfi:122" style="left:0;top:0;background:linear-gradient(160deg,#1b1326,#17151f)"><span class="a" style="left:8px;top:6px;right:8px;font-size:20px;line-height:1.1;text-align:left;white-space:normal">Cubo Mágico</span><span class="a" style="left:0;right:0;top:52px;display:flex;justify-content:center"><img src="'+CUBE_ICON+'" alt="Cubo Mágico" style="width:92px;height:92px;object-fit:contain"></span><span style="color:#bdb8cc;font-size:22px">NO COFRE</span><i class="a" style="left:0;right:0;bottom:0;height:8px;background:'+RC[3]+'"></i></button>'}else h='<div class="a tx" style="left:0;top:230px;width:610px;text-align:center;font-size:32px;color:#9b9aa8">'+(owned?'NENHUM ITEM ENCONTRADO':'NENHUM ITEM EM OUTROS')+'</div>';grid.innerHTML='<div class="vGridContent" style="position:relative;width:636px;height:896px">'+h+'</div>';if(dt)dt.innerHTML=S.sel===122&&owned&&show?'<span style="color:'+RC[3]+'">ÉPICO</span><br>Cubo Mágico<br><span style="font-size:22px;color:#b0aebb">ITEM DO INVENTÁRIO · DADOS DO SERVIDOR</span>':'';if(eq)eq.style.display='none';const rb=$('cfRb');if(rb)rb.textContent=CF_RAR[CF_RAR_ID.indexOf(S.rar)]+' v';const inp=$('cfQ');if(inp)inp.placeholder='Pesquisar outros';const dd=$('cfDd');if(dd)dd.querySelectorAll('button').forEach(function(b,i){b.classList.toggle('on',CF_RAR_ID[i]===S.rar)})}
+function otherPaint(P){P=P||'cf';if(P!=='cf')return;const S=V.cf,owned=OWN.includes(122),q=String(S.q||'').trim().toLowerCase(),show=owned&&(!Number(S.rar)||Number(S.rar)===3)&&(!q||'cubo mágico'.includes(q));const tabs=nl.querySelectorAll('#nlCf .cft');tabs.forEach(function(b){b.classList.toggle('sel',b.dataset.a==='cfother')});const sl=$('cfSl');if(sl)sl.style.display='none';const grid=$('cfGr'),dt=$('cfDt'),eq=$('cfEq');if(eq)eq.style.display='none';if(!grid)return;let h='';if(show){const selected=S.sel===122;h='<button class="cfc'+(selected?' on':'')+'" data-a="cfi:122" style="left:0;top:0;background:linear-gradient(160deg,#1b1326,#17151f)"><span class="a" style="left:8px;top:6px;right:8px;font-size:20px;line-height:1.1;text-align:left;white-space:normal">Cubo Mágico</span><span class="a" style="left:0;right:0;top:52px;display:flex;justify-content:center"><img src="'+CUBE_ICON+'" alt="Cubo Mágico" style="width:92px;height:92px;object-fit:contain"></span><span style="color:#bdb8cc;font-size:22px">NO COFRE</span><i class="a" style="left:0;right:0;bottom:0;height:8px;background:'+RC[3]+'"></i></button>'}else h='<div class="a tx" style="left:0;top:230px;width:610px;text-align:center;font-size:32px;color:#9b9aa8">'+(owned?'NENHUM ITEM ENCONTRADO':'NENHUM ITEM EM OUTROS')+'</div>';grid.innerHTML='<div class="vGridContent" style="position:relative;width:636px;height:896px">'+h+'</div>';if(dt)dt.innerHTML=S.sel===122&&owned&&show?'<span style="color:'+RC[3]+'">ÉPICO</span><br>Cubo Mágico<br><span style="font-size:22px;color:#b0aebb">ITEM DO INVENTÁRIO · DADOS DO SERVIDOR</span>':'';if(eq)eq.style.display='none';const rb=$('cfRb');if(rb)rb.textContent=CF_RAR[CF_RAR_ID.indexOf(S.rar)]+' v';const inp=$('cfQ');if(inp)inp.placeholder='Pesquisar outros';const dd=$('cfDd');if(dd)dd.querySelectorAll('button').forEach(function(b,i){b.classList.toggle('on',CF_RAR_ID[i]===S.rar)})}
 function cubePaint(){const g=$('ljGr'),d=$('ljDt'),b=$('ljEq'),f=Math.max(0,Math.floor(+HUD.CUBEFRAG||0)),c=Math.max(0,Math.floor(+HUD.MAGICCUBE||0)),sel=V.lj.sel===123?123:122;
  ['ljRb','ljQ','ljDd','ljSl'].forEach(id=>{const e=$(id);if(e)e.style.display='none'});CF_SL.forEach((_,i)=>{const e=$('ljs'+i);if(e)e.style.display='none'});
  nl.querySelectorAll('#nlLj .cft').forEach(x=>x.classList.toggle('sel',x.dataset.a==='ljcube'));
@@ -2408,7 +2408,7 @@ function cubePaint(){const g=$('ljGr'),d=$('ljDt'),b=$('ljEq'),f=Math.max(0,Math
  b.style.display='';b.dataset.a='lje';b.textContent='TROCAR';b.classList.toggle('ok',enough&&!owned);V.lj.sel=sel;if(sel===123)showCode(skinCode(99,{1:124,2:125,4:126,5:127}));else showCode(skinCode(EQ[0],partsOf()));
 }
 function vPaint(P){if(V[P].other){otherPaint(P);return}if(V[P].em){emPaint(P);return}if(P==='lj'&&LJ_CUBE){cubePaint();return}if(P==='lj'){['ljRb','ljQ','ljDd'].forEach(id=>{const e=$(id);if(e)e.style.display='' });CF_SL.forEach((_,i)=>{const e=$('ljs'+i);if(e)e.style.display=''})}const S=V[P],src=vSrc(P),L=src[S.slot],q=S.q.trim().toLowerCase(),shop=P==='lj',D=+HUD.BLOXDIMA||0;
- const list=L.filter(o=>(!S.rar||o.r===S.rar)&&(!q||o.n.toLowerCase().includes(q))).sort((a,b)=>rarityRank(a.r)-rarityRank(b.r));
+ const list=L.filter(o=>(!Number(S.rar)||Number(o.r)===Number(S.rar))&&(!q||o.n.toLowerCase().includes(q))).sort((a,b)=>rarityRank(a.r)-rarityRank(b.r));
  const n=Math.max(12,Math.ceil(list.length/3)*3);let h='';
  for(let k=0;k<n;k++){const x=(k%3)*212,y=Math.floor(k/3)*212,o=list[k];
   if(!o){h+=`<div class="cfc" style="left:${x}px;top:${y}px"></div>`;continue}
@@ -2485,13 +2485,19 @@ function compose(c,cb){
    const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(bi,0,0);
    const S={},SP={};ent.forEach((e,i)=>{S[e[0]]=es[i+1].im;SP[e[0]]=e[1]});
    for(let q=1;q<=5;q++){if(q===3)continue;const im=S[q];if(!im)continue;const pk=im.width/64||1;   /* calçado sem troca volta ao do traje depois da calça */
-    if(q===1&&((SP[1]>=1&&SP[1]<=4)||SP[1]===124)){   /* Cabelo: substitui somente os UVs originais de cabelo/topo na cabeça base e na camada externa. Mantém intactos o lado inferior do atlas e toda a faixa inferior da cabeça (olhos, rosto e máscara). */
-     [[8,0,8,8],[0,8,32,2],[32,0,32,12]].forEach(r=>{g.clearRect(r[0]*k,r[1]*k,r[2]*k,r[3]*k);g.drawImage(im,r[0]*pk,r[1]*pk,r[2]*pk,r[3]*pk,r[0]*k,r[1]*k,r[2]*k,r[3]*k)});
+    if(q===1&&SP[1]>=1&&SP[1]<=4){   /* Cabelo mítico: repõe o UV frontal/laterais da cabeça inteira (branco + preto, y=8..11) e mantém a franja da camada externa. A faixa y=12+ dos olhos/rosto não é copiada. */
+     g.clearRect(0,8*k,32*k,4*k);
+     g.drawImage(im,0,8*pk,32*pk,4*pk,0,8*k,32*k,4*k);
+     PRECT[1].forEach(r=>{g.clearRect(r[0]*k,r[1]*k,r[2]*k,r[3]*k);g.drawImage(im,r[0]*pk,r[1]*pk,r[2]*pk,r[3]*pk,r[0]*k,r[1]*k,r[2]*k,r[3]*k)});
      continue}
     if(q===1&&SP[1]===105){g.clearRect(32*k,0,32*k,16*k);g.drawImage(im,0,0,64*pk,16*pk,0,0,64*k,16*k);continue}   /* Cabelo Branco (105) */
-    if(q===2&&SP[2]>=1&&SP[2]<=4){   /* Máscara mítica: copia somente a peça verdadeira no UV frontal da PNG original (x=8..15, y=13..14) para a face externa correspondente. y=12 (olhos) e lados/trás não recebem pixels inventados. */
-     g.clearRect(40*k,13*k,8*k,2*k);
-     g.drawImage(im,8*pk,13*pk,8*pk,2*pk,40*k,13*k,8*k,2*k);
+    if(q===1&&SP[1]===124){   /* Cabelo Azul Ártico: substitui topo/laterais/trás nas duas camadas e recupera somente as 3 linhas superiores da frente do cabelo; linhas inferiores com olhos/rosto ficam da skin equipada. y=13..16 da máscara fica intacto. */
+     [[8,0,8,8],[0,8,8,5],[16,8,16,5],[8,8,8,3]].forEach(r=>{g.clearRect(r[0]*k,r[1]*k,r[2]*k,r[3]*k);g.drawImage(im,r[0]*pk,r[1]*pk,r[2]*pk,r[3]*pk,r[0]*k,r[1]*k,r[2]*k,r[3]*k)});
+     [[40,0,8,8],[32,8,8,4],[48,8,16,4],[40,8,8,3]].forEach(r=>{g.clearRect(r[0]*k,r[1]*k,r[2]*k,r[3]*k);g.drawImage(im,r[0]*pk,r[1]*pk,r[2]*pk,r[3]*pk,r[0]*k,r[1]*k,r[2]*k,r[3]*k)});
+     continue}
+    if(q===2&&SP[2]>=1&&SP[2]<=4){   /* Máscara mítica: a PNG original guarda o desenho da máscara na frente do rosto, linhas UV y=13..15. Copia os 3 pixels originais para a frente da camada externa; não altera olhos (y=8..12), rosto nem cria textura de lados/trás. */
+     g.clearRect(40*k,13*k,8*k,3*k);
+     g.drawImage(im,8*pk,13*pk,8*pk,3*pk,40*k,13*k,8*k,3*k);
      continue}
     if(q===2&&SP[2]===125){   /* Máscara Azul Ártico: faixa preta de 3 px no UV inferior da cabeça principal; remove o quadrado da camada externa. */
      g.clearRect(32*k,12*k,32*k,4*k);
@@ -3118,20 +3124,10 @@ function pfAct(a){let m;
  return 0}
 window.NLOPENPF=function(id,n){id=String(id);if(n)(window.__pfN=window.__pfN||{})[id]=String(n).toUpperCase();try{pfAct('pfv:'+id)}catch(e){}};window.NLGETMYAV=function(){return MYAV};
 function pg(id){if(id!=='nlCf'){window.__pv102=0;window.__pvM=0;window.__pvEm=0}if(id!=='nlSr')window.NLHIDEME=false;if(id!=='nlCf'&&V.cf.em)emMode(false,'cf');if(id!=='nlLj'&&V.lj.em)emMode(false,'lj');['nlRk','nlPl','nlAl','nlCf','nlLj','nlAf','nlPf','nlSr','nlGl','nlIn'].forEach(k=>{const e=$(k);e.style.display=k===id?'block':'none'});const v=id==='nlCf'||id==='nlLj'||id==='nlAf'||id==='nlPf'||id==='nlSr'||id==='nlGl';window.NLPF=id==='nlPf'?(PF.who||null):null;window.NLCF=id==='nlPf'?2:(id==='nlCf'||id==='nlLj'||id==='nlSr')?1:0;nl.classList.toggle('cfo',v);fit();if(id==='nlPl'){try{NLTOP([NLTOPME()]);window.__topLoad&&__topLoad()}catch(e){}}if(id==='nlPf'){pfPaint()}else if(id==='nlAf'){afPaint()}else if(id==='nlGl'){gdPaint()}else if(id==='nlIn'){inPaint()}else if(id==='nlSr'){srPaint()}else if(v){const P=id==='nlCf'?'cf':'lj';$(P+'Dd').style.display='none';vPaint(P)}else applyEq();if((id==='nlCf'||id==='nlLj'||id==='nlSr')&&window.__BLOX_ACCOUNT_READY&&window.__bloxSyncGameState){window.__bloxSyncGameState().then(function(r){if(!r||r.ok!==true||$(id).style.display!=='block')return;if(id==='nlSr')srPaint();else{const P=id==='nlCf'?'cf':'lj';vPaint(P);if(V[P].em)emPaint(P)}}).catch(function(e){console.warn('Inventário do servidor: atualização da tela falhou',e)})}}
-/* Raridades são tratadas diretamente nos botões para não depender do delegado global do menu. */
-/* A página usa touch-action:none para os controles do jogo; cada grade tem gesto vertical próprio. */
-function wireVaultGridScroll(el){if(!el||el.dataset.dragScrollReady==='v39')return;el.dataset.dragScrollReady='v39';let d=null,suppressClick=false;el.style.touchAction='none';el.style.pointerEvents='auto';el.style.overflowY='auto';el.style.webkitOverflowScrolling='touch';
- const scaleNow=()=>{const r=el.getBoundingClientRect();return r.height/(el.offsetHeight||r.height)||1};
- el.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;d={id:e.pointerId,y:e.clientY,top:el.scrollTop,moved:false,scale:scaleNow()};},{passive:true});
- el.addEventListener('pointermove',function(e){if(!d||e.pointerId!==d.id)return;const dy=e.clientY-d.y;if(!d.moved&&Math.abs(dy)<4)return;d.moved=true;e.preventDefault();el.scrollTop=d.top-dy/d.scale;try{if(!el.hasPointerCapture(e.pointerId))el.setPointerCapture(e.pointerId)}catch(_){}});
- const end=function(e){if(!d||e.pointerId!==d.id)return;if(d.moved){suppressClick=true;setTimeout(function(){suppressClick=false},180)}d=null};
- ['pointerup','pointercancel','lostpointercapture'].forEach(function(k){el.addEventListener(k,end)});
- if(!('PointerEvent' in window)){let td=null;el.addEventListener('touchstart',function(e){if(e.touches.length!==1)return;td={y:e.touches[0].clientY,top:el.scrollTop,scale:scaleNow(),moved:false}},{passive:true});el.addEventListener('touchmove',function(e){if(!td||e.touches.length!==1)return;const dy=e.touches[0].clientY-td.y;if(Math.abs(dy)<4&&!td.moved)return;td.moved=true;e.preventDefault();el.scrollTop=td.top-dy/td.scale},{passive:false});['touchend','touchcancel'].forEach(function(k){el.addEventListener(k,function(){if(td&&td.moved){suppressClick=true;setTimeout(function(){suppressClick=false},180)}td=null},{passive:true})})}
- el.addEventListener('wheel',function(e){if(!el.scrollHeight||el.scrollHeight<=el.clientHeight)return;e.preventDefault();el.scrollTop+=e.deltaY},{passive:false});
- el.addEventListener('click',function(e){if(!suppressClick)return;e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation()},true);
-}
-['cfGr','ljGr'].forEach(function(id){wireVaultGridScroll($(id))});
-['cf','lj'].forEach(function(P){const rb=$(P+'Rb'),dd=$(P+'Dd');if(rb&&!rb.dataset.directRarity){rb.dataset.directRarity='v39';rb.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dd.style.display=dd.style.display==='block'?'none':'block'})}if(dd&&!dd.dataset.directRarity){dd.dataset.directRarity='v39';dd.querySelectorAll('button[data-a]').forEach(function(btn){btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();const ix=+(btn.dataset.a||'').slice(4);V[P].rar=CF_RAR_ID[ix]||0;V[P].sel=-1;dd.style.display='none';vPaint(P)})})}});
+/* Raridades usam somente o click delegado do Cofre/Loja; duplicar o handler fazia abrir e fechar no mesmo toque. */
+/* A página usa touch-action:none para os controles do jogo. A grade do Cofre rola por arraste próprio, compensando a escala CSS do layout mobile; sem recriar a grade em cada movimento. */
+/* A grade mantém overflow-y:auto com gesto vertical nativo; nenhum drag manual intercepta pointer/touch. */
+['cfGr','ljGr'].forEach(function(id){const el=$(id);if(!el)return;el.style.overflowY='auto';el.style.overflowX='hidden';el.style.touchAction='pan-y';el.style.webkitOverflowScrolling='touch'});
 nl.querySelectorAll('.pg,.rmp').forEach(e=>e.addEventListener('pointerdown',ev=>ev.stopPropagation()));
 function rkRefresh(){const open=['nlRk','nlPl','nlAl','nlCf','nlLj','nlAf','nlPf','nlSr','nlGl','nlIn'].find(k=>$(k).style.display==='block');nl.querySelectorAll('.pg:not(#nlCf):not(#nlLj):not(#nlAf):not(#nlPf):not(#nlSr):not(#nlGl):not(#nlIn)').forEach(e=>e.remove());nl.querySelector('#nlT').insertAdjacentHTML('beforebegin',PAGESF());nl.querySelectorAll('.pg:not(#nlCf):not(#nlLj):not(#nlAf):not(#nlPf):not(#nlSr):not(#nlGl):not(#nlIn)').forEach(e=>e.addEventListener('pointerdown',ev=>ev.stopPropagation()));$('nlRb').innerHTML=rbadge(RK[MY.i],72);fit();if(open)pg(open)}
 // vitória (1v1 ou 2v2) = +40 pontos · derrota = -20 (nunca abaixo de 0) · a cada 100 pontos sobe de patente e ganha a recompensa dela
@@ -3389,7 +3385,7 @@ nl.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
  else if(a==='cfother'){V.cf.em=false;V.cf.other=true;V.cf.sel=-1;V.cf.rar=0;V.cf.q='';$('cfQ').value='';$('cfDd').style.display='none';otherPaint('cf')}else if(a==='cfm'){V.cf.other=false;emMode(false,'cf')}else if(a==='cfem'){V.cf.other=false;emMode(true,'cf')}else if(a==='ljm'){emMode(false,'lj')}else if(a==='ljem'){emMode(true,'lj')}else if(a.startsWith('emp:')){const q=a.split(':');emPlay(q[2],q[1])}else if(a.startsWith('ems:')){emSlotTap(+a.slice(4))}
  else if(/^(cf|lj)t:/.test(a)){const P=a.slice(0,2);if(P==='lj')LJ_CUBE=false;if(P==='cf')V.cf.other=false;const S=V[P];S.slot=+a.slice(4);S.sel=-1;S.q='';$(P+'Q').value='';vPaint(P)}
  else if(/^(cf|lj)r$/.test(a)){const d=$(a.slice(0,2)+'Dd');d.style.display=d.style.display==='block'?'none':'block'}
- else if(/^(cf|lj)p:/.test(a)){const P=a.slice(0,2);if(P==='lj')LJ_CUBE=false;V[P].rar=CF_RAR_ID[+a.slice(4)]||0;V[P].sel=-1;$(P+'Dd').style.display='none';vPaint(P)}
+ else if(/^(cf|lj)p:/.test(a)){const P=a.slice(0,2),ix=Number(a.slice(4));if(!Number.isInteger(ix)||ix<0||ix>=CF_RAR_ID.length)return;if(P==='lj')LJ_CUBE=false;V[P].rar=Number(CF_RAR_ID[ix]);V[P].sel=-1;$(P+'Dd').style.display='none';vPaint(P)}
  else if(/^(cf|lj)i:/.test(a)){const P=a.slice(0,2);V[P].sel=+a.slice(4);vPaint(P)}
  else if(a==='cfe'){if(V.cf.em){void emEquip();return}void equipVaultSkin()}
  else if(a==='lje')vBuy()
