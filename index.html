@@ -7,8 +7,8 @@
 <meta name="author" content="𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎"/>
 <meta name="copyright" content="Todos os direitos reservados de 𝙄𝙂 𝘿𝘼𝙉𝙏𝘼𝙎 / Alpex Legacy"/>
 <link crossorigin="" href="https://www.gstatic.com" rel="preconnect"/><meta charset="utf-8"/>
-<meta name="mf-version" content="77"/>
-<meta content="BLOXFIRE OB18 · V77: shared Gladiadores weapon shop for free Training selections; corrected Carapina hold orientation, fit, and matching pixel silhouette." name="mf-notes"/>
+<meta name="mf-version" content="104"/>
+<meta content="BLOXFIRE OB18 · V104: vertical back weapons with muzzle down; Vault hair and masks preview the original PNG front." name="mf-notes"/>
 <script id="alpexV7OnlineInit">(function(){window.__ALPEX_OFFLINE=false;window.MF_OFFLINE=false;window.MF_ONLINE_AVAILABLE=true;})();</script>
 <script data-mf-trusted="" id="mfAT">/* BLOXFIRE OFFLINE: módulo online removido. Relatórios anticheat enviados ao Firebase. */</script>
 <script id="mfIntegrity">/* BLOXFIRE OFFLINE: módulo online removido. Validação de versão/hash no servidor. */</script>
@@ -637,7 +637,7 @@ const GUN_GLB="data:model/gltf-binary;base64,Z2xURgIAAABQow4A9AMAAEpTT057ImFzc2V
 const gunG=new THREE.Group();gunG.name='emo_gun';player.add(gunG);gunG.visible=false;
 // Armas grandes nas costas: verticais, coronha para cima e cano para baixo.
 const backTilt=new THREE.Group();backTilt.name='emo_back';backTilt.position.set(0,1.0,-.2);player.add(backTilt);
-function makeBackWeaponMount(name,x){const tilt=new THREE.Group(),mount=new THREE.Group();tilt.name=name+'_tilt';tilt.position.x=x;tilt.rotation.set(0,0,-Math.PI/2);mount.name=name;mount.rotation.set(0,Math.PI/2,0);tilt.add(mount);backTilt.add(tilt);return mount}
+function makeBackWeaponMount(name,x){const mount=new THREE.Group();mount.name=name;mount.position.x=x;mount.rotation.order='XYZ';mount.rotation.set(0,Math.PI/2,-Math.PI/2);backTilt.add(mount);return mount}
 const backG=makeBackWeaponMount('emo_back_large_0',-.24),backG2=makeBackWeaponMount('emo_back_large_1',.24);
 const WEAPON_MODELS=Object.create(null);function registerWeaponModel(id,model){if(model)WEAPON_MODELS[id]=model;return model}
 let gunM=null,gunC=null;
@@ -2503,8 +2503,8 @@ window.__bloxApplyServerInventory=function(st){if(!st||!Array.isArray(st.invento
 function pieceIcon(source,r){if(!source||!r)return source?source.toDataURL():'';const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const scale=Math.max(1,Math.floor(64/Math.max(r[2],r[3]))),w=r[2]*scale,h=r[3]*scale;g.drawImage(source,r[0],r[1],r[2],r[3],Math.floor((64-w)/2),Math.floor((64-h)/2),w,h);return c.toDataURL()}
 function uvPieceIcon(source,rect){if(!source||!rect)return'';const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const w=rect[2],h=rect[3],scale=Math.max(1,Math.floor(56/Math.max(w,h))),dw=w*scale,dh=h*scale;g.drawImage(source,rect[0],rect[1],w,h,Math.floor((64-dw)/2),Math.floor((64-dh)/2),dw,dh);return c.toDataURL()}
 function uvHasPixels(source,rect){if(!source||!rect)return false;const k=source.width/64,c=document.createElement('canvas');c.width=rect[2];c.height=rect[3];const g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,c.width,c.height);g.drawImage(source,rect[0]*k,rect[1]*k,rect[2]*k,rect[3]*k,0,0,rect[2],rect[3]);const d=g.getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;return false}
-function hairPieceIcon(source){if(!source)return'';return uvPieceIcon(source,[8,8,8,8])}
-function fullFrontHeadIcon(source){if(!source)return'';const k=source.width/64,c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(source,8*k,8*k,8*k,8*k,8,8,8,8);g.drawImage(source,40*k,8*k,8*k,8*k,8,8,8,8);return uvPieceIcon(c,[8,8,8,8])}
+function hairPieceIcon(source){if(!source)return'';const front=[40,8,8,8],base=[8,8,8,8];return uvPieceIcon(source,uvHasPixels(source,front)?front:base)}
+function fullFrontHeadIcon(source){if(!source)return'';const k=source.width/64,c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(source,8*k,8*k,8*k,8*k,4,4,56,56);g.drawImage(source,40*k,8*k,8*k,8*k,4,4,56,56);return c.toDataURL('image/png')}
 function maskPieceIcon(source,id){return fullFrontHeadIcon(source)}
 function vaultPieceIcon(source,paper,slot,id){if(slot===1)return hairPieceIcon(source);if(slot===2)return maskPieceIcon(source,id);if(slot===3)return uvPieceIcon(source,[8,8,8,8]);return pieceIcon(paper,PFIG[slot])}
 function mkFig(id,src){const im=new Image();im.onload=()=>{const k=im.width/64,c=document.createElement('canvas');c.width=16;c.height=32;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
