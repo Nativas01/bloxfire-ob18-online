@@ -637,8 +637,8 @@ const GUN_GLB="data:model/gltf-binary;base64,Z2xURgIAAABQow4A9AMAAEpTT057ImFzc2V
 const gunG=new THREE.Group();gunG.name='emo_gun';player.add(gunG);gunG.visible=false;
 // arma nas costas (estilo Free Fire): presa na diagonal quando o punho está equipado
 const backTilt=new THREE.Group();backTilt.name='emo_back';backTilt.position.set(0,1.0,-.2);player.add(backTilt);
-function makeBackWeaponMount(name,x){const tilt=new THREE.Group(),mount=new THREE.Group();tilt.name=name+'_tilt';tilt.position.x=x;tilt.rotation.z=.8;mount.name=name;mount.rotation.y=Math.PI/2;tilt.add(mount);backTilt.add(tilt);return mount}
-const backG=makeBackWeaponMount('emo_back_large_0',-.16),backG2=makeBackWeaponMount('emo_back_large_1',.16);
+function makeBackWeaponMount(name,x){const tilt=new THREE.Group(),mount=new THREE.Group();tilt.name=name+'_tilt';tilt.position.x=x;tilt.rotation.z=0;mount.name=name;mount.rotation.y=Math.PI/2;tilt.add(mount);backTilt.add(tilt);return mount}
+const backG=makeBackWeaponMount('emo_back_large_0',-.24),backG2=makeBackWeaponMount('emo_back_large_1',.24);
 const WEAPON_MODELS=Object.create(null);function registerWeaponModel(id,model){if(model)WEAPON_MODELS[id]=model;return model}
 let gunM=null,gunC=null;
 // poses calculadas: g=posição da arma, p=inclinação (cano p/ baixo), r/l=[giro lateral,levantar] dos braços direito/esquerdo
