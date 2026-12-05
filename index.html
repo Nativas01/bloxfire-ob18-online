@@ -1034,9 +1034,10 @@ const lobbyCanvasArt=(function(){
     try{
      tex=new THREE.Texture(img);tex.needsUpdate=true;
      tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;
-     if(THREE.sRGBEncoding)tex.encoding=THREE.sRGBEncoding;
+     /* Preserve the source JPEG byte values: the game renderer has no global sRGB output conversion. */
+     if(THREE.LinearEncoding)tex.encoding=THREE.LinearEncoding;
      try{tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1)}catch(e){}
-     mat=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,depthTest:true,depthWrite:false,fog:false});
+     mat=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,depthTest:true,depthWrite:false,fog:false,toneMapped:false});
      mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);mesh.name='lobby_canvas_background';mesh.renderOrder=-1000;mesh.frustumCulled=false;mesh.visible=active;scene.add(mesh);ready=true;
     }catch(e){console.warn('lobby Canvas texture:',e)}
    };
