@@ -1015,7 +1015,44 @@ const blob=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMateri
 blob.rotation.x=-Math.PI/2;blob.position.y=.01;blob.scale.set(1.25,1.25,1.25);scene.add(blob);
 const lobbyEl=document.getElementById('lobby'),startBtn=document.getElementById('start');
 let state='lobby',lobbyRot=0,lobbyVel=0;Object.defineProperty(window,'__gst',{get:()=>state});
-function setState(s){state=s;try{window.__wpn.refresh()}catch(e){}const L=s==='lobby';world.visible=!L;blob.visible=L&&GFX.lvl!=="suave";
+/* Lobby image drawn by the same WebGL Canvas as the character. One source image,
+   fitted proportionally to the camera view; the existing blurred CSS fill shows at edges. */
+const lobbyCanvasArt=(function(){
+ var img=null,tex=null,mat=null,mesh=null,ready=false,requested=false,active=true;
+ var dir=new THREE.Vector3(),dist=80;
+ function load(){
+  if(requested)return;requested=true;
+  try{
+   var raw=getComputedStyle(lobbyEl,'::after').backgroundImage||'';
+   var start=raw.indexOf('url('),end=raw.lastIndexOf(')');
+   if(start<0||end<=start)return;
+   var src=raw.slice(start+4,end).trim();
+   if((src.charAt(0)==='\"'&&src.charAt(src.length-1)==='\"')||(src.charAt(0)==="'"&&src.charAt(src.length-1)==="'"))src=src.slice(1,-1);
+   if(src.indexOf('data:image/')!==0)return;
+   img=new Image();
+   img.onload=function(){
+    try{
+     tex=new THREE.Texture(img);tex.needsUpdate=true;
+     tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;
+     if(THREE.sRGBEncoding)tex.encoding=THREE.sRGBEncoding;
+     try{tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1)}catch(e){}
+     mat=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,depthTest:true,depthWrite:false,fog:false});
+     mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);mesh.name='lobby_canvas_background';mesh.renderOrder=-1000;mesh.frustumCulled=false;mesh.visible=active;scene.add(mesh);ready=true;
+    }catch(e){console.warn('lobby Canvas texture:',e)}
+   };
+   img.onerror=function(){console.warn('lobby Canvas: imagem não carregou')};img.src=src;
+  }catch(e){console.warn('lobby Canvas init:',e)}
+ }
+ function update(camera,on){
+  active=!!on;load();if(!mesh||!ready)return;
+  mesh.visible=active;if(!active)return;
+  var d=dist,ar=img.naturalWidth/img.naturalHeight,vh=2*d*Math.tan(camera.fov*Math.PI/360),vw=vh*camera.aspect,w,h;
+  if(vw/vh>=ar){h=vh;w=h*ar}else{w=vw;h=w/ar}
+  mesh.scale.set(w,h,1);camera.getWorldDirection(dir);mesh.position.copy(camera.position).addScaledVector(dir,d);mesh.quaternion.copy(camera.quaternion);
+ }
+ return {update:update,setActive:function(v){active=!!v;if(mesh)mesh.visible=active}};
+})();
+function setState(s){state=s;lobbyCanvasArt.setActive(s==='lobby');try{window.__wpn.refresh()}catch(e){}const L=s==='lobby';world.visible=!L;blob.visible=L&&GFX.lvl!=="suave";
  scene.background=L?null:new THREE.Color(0x2e3033);scene.fog=L?null:new THREE.Fog(0x2e3033,45,110);
  lobbyEl.style.display=startBtn.style.display=L?'block':'none';ec.style.display=L?'block':'none';document.getElementById('menu').style.display=L?'flex':'none';document.getElementById('hud').style.display=L?'flex':'none';document.getElementById('news').style.display=L?'flex':'none';document.getElementById('rstack').style.display=L?'flex':'none';if(L)layoutHud();document.getElementById('pop').style.display='none';joy.style.display=L?'none':'block';fireB.style.display=L?'none':'flex';fireB2.style.display=L?'none':'flex';jumpB.style.display=L?'none':'flex';JH=JV=JHs=0;backJumpRunArmed=backJumpReady=backJumpActive=false;wpEl.style.display=L?'none':'block';if(L){cancelReload();if(isGun(EQ))AMMOS[EQ]=AMMO;EQ='fist'}AMMOS.ump=GUNS.ump.mag;AMMOS.deagle=GUNS.deagle.mag;AMMOS.xm8=GUNS.xm8.mag;AMMOS.carapina=GUNS.carapina.mag;AMMO=MAG;paintAmmo();runB.style.display=L?'none':'flex';stopRun();runK=0;xhEl.style.display=L?'none':'block';fireHeld=false;fireId=fireId2=null;fireB.classList.remove('on');fireB2.classList.remove('on');aimK=0;recoil=0;flash.visible=false;bullets.splice(0).forEach(b=>scene.remove(b.m));
  jx=jy=0;VX=VZ=0;camInit=false;knob.style.transform='';player.position.set(0,0,L?0:14);barStart(!L);if(L){face=0;yaw=0;pitch=.35}else pitch=.2}
@@ -1076,7 +1113,7 @@ function loopB(){const dt=Math.min(clock.getDelta(),.05);if(window.EMO&&EMO.cur&
  if(window.__fogS&&!window.__photo&&!window.__drone){if(state==='game')scene.fog=window.__fogS;window.__fogS=null;camInit=false;if(window.__fov0){cam.fov=window.__fov0;cam.updateProjectionMatrix();window.__fov0=0}}
  if(state==='lobby'){const tt=clock.elapsedTime;if(window.__bfxRewardOpen){lobbyVel=0;lobbyRot+=dt*.42;world.visible=false;blob.visible=false;scene.background=null;scene.fog=null;player.position.set(0,.18,0);player.scale.set(1.12,1.12,1.12)}else{blob.visible=GFX.lvl!=="suave"}player.rotation.order='YXZ';player.rotation.set(0,lobbyRot,0);if(!window.__bfxRewardOpen)player.scale.set(1,1,1);if(!window.__bfxRewardOpen)player.position.y=0;camInit=false;if(cam.fov!==65){cam.fov=65;cam.updateProjectionMatrix()}
   if(P.braco_direito){aimK=0;applyArmsGun(0,tt,0);P.perna_direita.rotation.x=0;P.perna_esquerda.rotation.x=0;if(P.cabeca){P.cabeca.rotation.y=0}}
-  if(window.nlTick)nlTick(tt);if(window.EMO)EMO.tick(tt);if(!window.EMO||!EMO.cur){if(P.braco_direito){P.braco_direito.rotation.set(0,0,0);P.braco_esquerdo.rotation.set(0,0,0)}}if(window.__bfxRewardOpen){cam.position.set(player.position.x,1.68,player.position.z+3.6);cam.lookAt(player.position.x,1.54,player.position.z)}else{cam.position.set(0,1.3,3.3);cam.lookAt(0,1.22,0)}renderer.render(scene,cam);return}
+  if(window.nlTick)nlTick(tt);if(window.EMO)EMO.tick(tt);if(!window.EMO||!EMO.cur){if(P.braco_direito){P.braco_direito.rotation.set(0,0,0);P.braco_esquerdo.rotation.set(0,0,0)}}if(window.__bfxRewardOpen){cam.position.set(player.position.x,1.68,player.position.z+3.6);cam.lookAt(player.position.x,1.54,player.position.z)}else{cam.position.set(0,1.3,3.3);cam.lookAt(0,1.22,0)}lobbyCanvasArt.update(cam,true);renderer.render(scene,cam);return}
  if(window.__photo){
   if(scene.fog){window.__fogS=scene.fog;scene.fog=null}
   if(!window.__fcInit){window.__fcInit=true;const d=new THREE.Vector3();cam.getWorldDirection(d);yaw=Math.atan2(-d.x,-d.z);pitch=-Math.asin(Math.max(-1,Math.min(1,d.y)));window.__fc=cam.position.clone();window.__fov0=cam.fov;VX=VZ=0}
