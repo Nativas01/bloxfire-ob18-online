@@ -681,7 +681,7 @@ const bullets=[],bGeo=new THREE.BoxGeometry(.05,.05,.7),bMat=new THREE.MeshBasic
 const flash=new THREE.Mesh(new THREE.PlaneGeometry(.55,.55),new THREE.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));flash.visible=false;scene.add(flash);
 function fireShot(){
  if(AMMO<=0){stopBurst(true);startReload();return}
- AMMO--;paintAmmo();const firedGun=EQ,fireSound=()=>{const selected=EQ;EQ=firedGun;try{if(firedGun==='deagle')deagleBang();else if(firedGun==='carapina')carapinaBang();else if(firedGun==='mp40')mp40Bang();else playShot()}finally{EQ=selected}};const audioCtx=RL.ctx;if(audioCtx&&audioCtx.state!=='running'){try{const resumed=audioCtx.resume();if(resumed&&resumed.then)resumed.then(()=>{if(audioCtx.state==='running')fireSound()}).catch(e=>console.warn('retomada do áudio de tiro',e))}catch(e){console.warn('retomada do áudio de tiro',e)}}else fireSound();
+ AMMO--;paintAmmo();if(EQ==='deagle')deagleBang();else if(EQ==='carapina')carapinaBang();else if(EQ==='mp40')mp40Bang();else playShot();
  player.updateMatrixWorld(true);
  const cd=new THREE.Vector3();cam.getWorldDirection(cd);
  const mp=scoped?cam.position.clone().addScaledVector(cd,1.2):(EQ==='deagle'&&gunD?gunD.localToWorld(new THREE.Vector3(.92,.14,0)):(EQ==='carapina'&&gunC?gunC.localToWorld(new THREE.Vector3(-0.000223,0.14350756,1.09338964)):(EQ==='mp40'&&gunP?gunP.localToWorld(new THREE.Vector3(0,0,.66)):(EQ==='xm8'&&gunX?gunX.localToWorld(new THREE.Vector3(XM8_MUZ[0],XM8_MUZ[1],0)):gunM.localToWorld(new THREE.Vector3(1.38,.28,0))))));
@@ -720,7 +720,10 @@ const RL={on:false,mode:'clock',t0:0,wall0:0,dur:1.1400,ref:1.14,map:null,buf:nu
   const p=RL.ctx.decodeAudioData(u.buffer,ok,bad);if(p&&p.catch)p.catch(bad);   // decodifica já no carregamento da página
  }catch(e){console.warn('som de carregamento',e)}
  // libera o áudio no primeiro toque/tecla (exigência dos navegadores)
- const unlock=()=>{const c=RL.ctx;if(!c)return;if(c.state!=='running'){try{const r=c.resume();if(r&&r.catch)r.catch(()=>{})}catch(e){}}try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}}; ['pointerdown','touchstart','touchend','keydown','click'].forEach(n=>addEventListener(n,unlock,true));
+ const unlock=()=>{const c=RL.ctx;if(!c)return;if(c.state!=='running'){const r=c.resume();if(r&&r.catch)r.catch(()=>{})}
+  try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}
+  if(c.state==='running'){['pointerdown','touchend','keydown','click'].forEach(n=>removeEventListener(n,unlock,true))}};
+ ['pointerdown','touchend','keydown','click'].forEach(n=>addEventListener(n,unlock,true));
 })();
 let MAG=30;let AMMO=MAG;
 // ===== PAINEL DE ARMAS (slots) =====
