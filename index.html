@@ -1016,7 +1016,7 @@ blob.rotation.x=-Math.PI/2;blob.position.y=.01;blob.scale.set(1.25,1.25,1.25);sc
 const lobbyEl=document.getElementById('lobby'),startBtn=document.getElementById('start');
 let state='lobby',lobbyRot=0,lobbyVel=0;Object.defineProperty(window,'__gst',{get:()=>state});
 /* Lobby image drawn by the same WebGL Canvas as the character. One source image,
-   fitted proportionally to the camera view; the existing blurred CSS fill shows at edges. */
+   proportionally scaled to cover the viewport; the centered crop is controlled here. */
 const lobbyCanvasArt=(function(){
  var img=null,tex=null,mat=null,mesh=null,ready=false,requested=false,active=true;
  var dir=new THREE.Vector3(),dist=80;
@@ -1047,7 +1047,7 @@ const lobbyCanvasArt=(function(){
   active=!!on;load();if(!mesh||!ready)return;
   mesh.visible=active;if(!active)return;
   var d=dist,ar=img.naturalWidth/img.naturalHeight,vh=2*d*Math.tan(camera.fov*Math.PI/360),vw=vh*camera.aspect,w,h;
-  if(vw/vh>=ar){h=vh;w=h*ar}else{w=vw;h=w/ar}
+  if(vw/vh>=ar){w=vw;h=w/ar}else{h=vh;w=h*ar}
   mesh.scale.set(w,h,1);camera.getWorldDirection(dir);mesh.position.copy(camera.position).addScaledVector(dir,d);mesh.quaternion.copy(camera.quaternion);
  }
  return {update:update,setActive:function(v){active=!!v;if(mesh)mesh.visible=active}};
